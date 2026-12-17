@@ -1,0 +1,10 @@
+target/
+node_modules/
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+.DS_Store
+docs/qc-gate-latest.txt
+art/*.riv.bak

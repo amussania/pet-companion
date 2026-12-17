@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": ["Bash(cargo fmt:*)", "Bash(cargo clippy:*)", "Bash(cargo test:*)", "Bash(node tools/qc-gate.js:*)"],
+    "ask": ["Bash(git push:*)"],
+    "deny": ["Bash(git push --force:*)", "Bash(git push:*main*)", "Read(.env)", "Read(.env.*)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node tools/qc-gate.js . --skip-tests >> docs/qc-gate-latest.txt 2>&1; echo done >> docs/qc-gate-latest.txt" }
+        ]
+      }
+    ]
+  }
+}
