@@ -39,6 +39,10 @@ Read `CLAUDE.md` at the root of the repository first. It is the builder's rulebo
 2. Any line marked `// QC-NOTE:`. The builder flagged these as uncertain, so look there first.
 3. Each changed file, against the universal checklist (section 4) and its module checklist (section 5).
 4. The tests that cover it. Run them. A claim of "tests passing" is not evidence until you have seen them pass.
+5. The gate: `node tools/qc-gate.js . --tests "cargo test --workspace"`. Run it yourself on a clean checkout. PASS, FAIL or INCONCLUSIVE, it is Gate 1 only and never replaces this review.
+6. `docs/FEATURES.md`. Every BUILD_LOG entry should say which feature IDs (F-01 to F-44) and commitments (X-01 to X-08) it moves to BUILT, and the Evidence cell must name the test or file that proves it. An entry that touches a feature not in the ledger is out of scope.
+
+Reference documents are copied in `docs/reference/`. `docs/FEATURE_LIST.md` is the feature list, draft 2 (44 features, 28 at v1.0). If an entry conflicts with it, flag it to AV.
 
 ### Verdicts
 
@@ -160,6 +164,7 @@ Apply to every changed file, whatever the language.
 ### Core: `core/crates/pet-model` and `pet-brain`
 
 - [ ] Mode is an explicit field (`Home` or `Forever`) and every behaviour respects it.
+- [ ] Every quiz question in the ledger's F-02 list (sleeping spot, favourite toy, head tilt, pressure cooker whistle, post-dinner zoomies) maps to a named trait or behaviour.
 - [ ] Quiz answers map to traits deterministically, and the mapping is tested.
 - [ ] Behaviour selection uses a seeded random source so tests are repeatable.
 - [ ] Property tests for rules 1, 2 and 7 exist and run in CI.

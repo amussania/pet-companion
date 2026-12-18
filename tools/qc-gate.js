@@ -65,7 +65,8 @@ function walk(dir, out = [], base = dir) {
   return out;
 }
 const rel = (base, p) => path.relative(base, p).split(path.sep).join('/');
-const isDoc = (f) => f.endsWith('.md') || /^docs\/(HERMES_QC_BRIEF|CLAUDE|OPEN_QUESTIONS|adr\/)/.test(f);
+const isDoc = (f) => f.endsWith('.md') || /^docs\/(HERMES_QC_BRIEF|CLAUDE|OPEN_QUESTIONS|adr\/|reference\/|FEATURE_LIST|FEATURES)/.test(f);
+const isReference = (f) => /^docs\/reference\//.test(f);
 const isTestOrFixture = (f) => /(^|\/)(tests?|__tests__|fixtures?|spec)\//.test(f) || /\.(test|spec)\.[a-z]+$/.test(f);
 
 function finding(id, sev, rule, file, line, message, evidence) {
@@ -80,6 +81,7 @@ function checkCopyGuard(repo, files, docsMode) {
   for (const p of files) {
     const f = rel(repo, p);
     if (f === SELF) continue;
+    if (isReference(f)) continue; // research transcripts and specs, not shipped copy
     if (docsMode ? !isDoc(f) : (isDoc(f) || isTestOrFixture(f))) continue;
     if (!TEXT_EXT.has(path.extname(p).toLowerCase())) continue;
     let text; try { text = fs.readFileSync(p, 'utf8'); } catch (e) { errors.push(f); continue; }

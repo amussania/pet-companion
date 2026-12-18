@@ -10,13 +10,19 @@ A companion app that turns a photo of someone's pet into an animated, illustrate
 
 The core loop is affection, not guilt. The pet remembers the person, reacts to them, and carries care from their family, for example Mum sending "drink water" through the pet.
 
-Reference documents (read before starting each milestone):
+Reference documents (in the repo, read before starting each milestone):
 
-- Feasibility map: https://claude.ai/artifact/1vCML3TmMWi8FRZ1LntZZJ
-- Architecture and pricing doc: https://claude.ai/artifact/BPqbsGMmLGqUMEoExZcWhj
-- Feature list, draft 1: https://claude.ai/artifact/N8t5q65RJEBtxuPQbz4X1L
+- Feature list, draft 2 (44 features, the source of F-01 to F-44): `docs/FEATURE_LIST.md` (transcribed from `docs/reference/Features-draft2.pdf`)
+- Feature ledger, the build scope per milestone and the proof column: `docs/FEATURES.md`
+- Architecture and pricing draft: `docs/reference/architecture-and-pricing.md`
+- Feasibility map: `docs/reference/feasibility-map.html` and `docs/reference/Feasibility-map.pdf`
+- How the quality gates work: `docs/HOW_QC_WORKS.md`
 
-Copies of the decisions that matter are in this file, so you can build without those links. If one of them disagrees with this file, this file wins until AV says otherwise.
+Do not fetch claude.ai/artifact links; they need a login. The copies in this repo are the reference. If a reference disagrees with this file, this file wins until AV says otherwise.
+
+### Feature ledger and Later flags
+
+`docs/FEATURES.md` lists the 28 features that ship in v1.0 (built across M1 to M10) and the 16 marked Later. Build only rows whose Milestone column is the current milestone. Anything marked Later sits behind a feature flag and is not built before v1.0, even if the feature list gives it a version number.
 
 ### Platforms
 
@@ -115,10 +121,17 @@ These rules protect grieving users. Each one must be covered by an automated tes
   Cargo.toml                    # workspace for core/, backend/, apps/windows/
   docs/
     HERMES_QC_BRIEF.md          # the reviewer's brief; keep it in sync
+    HOW_QC_WORKS.md             # the three gates and how to run the deterministic gate
+    FEATURE_LIST.md             # feature list draft 2, the source of truth for what exists
+    FEATURES.md                 # the ledger: ID, version, plan, milestone, care flag, proof
     BUILD_LOG.md                # you append to this after every change (section 8)
+    QC_LOG.md                   # Hermes writes one verdict per entry; never edit it
     OPEN_QUESTIONS.md           # questions for AV, one per line, with date
+    reference/                  # source documents: Features PDF, feasibility map, architecture draft
     adr/                        # one file per decision: 0001-title.md
     copy/                       # all user-facing text, per mode and language
+  tools/
+    qc-gate.js                  # deterministic gate: copy guard, states, prices, secrets, traceability, tests
   core/
     crates/pet-model/           # types: Pet, Traits, Mode, Memory, Nudge, Plan
     crates/pet-brain/           # mood and behaviour state machine
@@ -167,7 +180,7 @@ Work one milestone at a time. Each milestone ends with a Hermes QC gate. Do not 
 
 | # | Milestone | Done when |
 | --- | --- | --- |
-| M0 | Repo skeleton, CI, toolchains, UniFFI "hello pet" called from Android, iOS and Windows | CI green on all three platforms; a Rust function returns a string shown in each app |
+| M0 | Repo skeleton, CI, toolchains, UniFFI "hello pet" called from Android, iOS and Windows | CI green on all three platforms; a Rust function returns a string shown in each app. Local proof: a Rust function returns the string and its unit test passes on this Windows machine. iOS builds in CI only (no Mac here) |
 | M1 | Core: pet model, traits from the quirk quiz, mood and behaviour state machine, hard-rule tests, SQLite store | Property tests prove no reachable "sick", "dead" or "gone" state; days-together never decreases |
 | M2 | Backend skeleton: accounts, age gate and parental consent, auth, Postgres migrations, Terraform for `ap-south-1` | Sign-up, login, export and delete work end to end in a staging stack |
 | M3 | Pet studio: photo upload, art job on SQS, template matching, "does this look like them?" tweak step, first painting free on Companion | A photo produces a painted pet that the Android app can play |
@@ -187,6 +200,7 @@ Features marked "Later" in the feature list (real sounds, tricks, pet visits, ke
 
 Hermes reviews every file as you write it. Make that easy.
 
+- Run the deterministic gate yourself before asking for review: `node tools/qc-gate.js . --tests "cargo test --workspace"`. It must print PASS. A FAIL means fix it before logging.
 - After each change, append an entry to `docs/BUILD_LOG.md` in this exact shape:
 
   ```
