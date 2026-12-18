@@ -1,10 +1,10 @@
 # Feature ledger: what was supposed to be built, and where the proof is
 
 This is the answer to "how do we know the app does what it was supposed to do".
-Source: `docs/FEATURE_LIST.md` (transcribed from Features.pdf, draft 2, 44 features).
-Feature IDs F-01 to F-44 follow that file's order. Plans and versions are copied from it.
+Source: `docs/FEATURE_LIST.md` (transcribed from Features.pdf, draft 2, 44 features), reconciled against `CLAUDE.md` (the v2 rulebook).
+Feature IDs F-01 to F-44 follow the feature list's order. Plans and versions are copied from it.
 
-Status: `TODO` not started · `BUILT` code landed, tests in BUILD_LOG · `PASS` Hermes QC entry passed · `LATER` post v1.0
+Status: `TODO` not started · `BUILT` code landed, tests in BUILD_LOG · `PASS` Hermes QC entry passed · `DONE` (commitments only)
 A feature is only "done" when the Evidence cell names a test file that exists and passed, or a QC_LOG entry.
 
 Claude Code builds only from this ledger plus CLAUDE.md. A milestone's rows are the scope of that milestone.
@@ -17,7 +17,7 @@ If a feature is not a row here, it was not supposed to be built.
 | F-01 | The first meeting (reveal, shareable clip; Forever: press play, never autoplay) | v1.0 | Free | M4, M7 | care | TODO | |
 | F-02 | Quirk quiz maps answers to traits and behaviour | v1.0 | ₹49 | M1, M4 | | TODO | |
 | F-03 | Coat from a photo, "does this look like Bruno?" tweak step | v1.0 | ₹49 | M3 | care | TODO | |
-| F-04 | Artist likeness check (optional human fix) | v1.0 | One-time | M3 (hand-off only) | care | TODO | |
+| F-04 | Artist likeness check: opt-in paid job, artist queue, internal review page | v1.0 | One-time | M3, M8 | care | TODO | |
 | F-05 | Answers to its name (tap on phones, voice on Windows) | v1.0 | ₹49 | M4, M6, M7 | | TODO | |
 | F-06 | Favourite spots (screen home spot; widget / Lock Screen / Island on iPhone) | v1.0 | ₹49 | M4, M6, M7 | | TODO | |
 | F-09 | Types along with you (key-press count only, never content, never leaves device) | v1.0 | ₹49 | M6 | | TODO | |
@@ -35,7 +35,7 @@ If a feature is not a row here, it was not supposed to be built.
 | F-21 | Celebrates you (happy spin after a nudge) | v1.0 | ₹49 | M4 | | TODO | |
 | F-23 | Family nudges (note carried by the pet; receiver controls) | v1.0 | ₹99 | M5 | | TODO | |
 | F-24 | Family circle (up to 5 people, two-way consent) | v1.0 | ₹99 | M5 | | TODO | |
-| F-25 | Live family widget (only care that happened; never "nobody fed Bruno") | v1.0 | ₹99 | M7 | care | TODO | |
+| F-25 | Live family widget (only care that happened; never "nobody fed Bruno") | v1.0 | ₹99 | M5, M7 | care | TODO | |
 | F-27 | Festivals and birthdays (Diwali, Holi, Rakhi, pet birthday, gotcha day; never the date passed) | v1.0 | ₹49 | M9 | care | TODO | |
 | F-32 | Memory jar (chosen resurfacing only) | v1.0 | ₹49 | M9 | care | TODO | |
 | F-33 | Rest and pause (free forever; nothing changes while away) | v1.0 | Free | M4 | | TODO | |
@@ -43,7 +43,7 @@ If a feature is not a row here, it was not supposed to be built.
 | F-38 | Bond levels (unlock habits, never decays) | v1.0 | ₹49 | M9 | | TODO | |
 | F-40 | Accessories (earned by care or sold plainly; no gems) | v1.0 | ₹49 | M9 | | TODO | |
 
-Count: 28 rows. (F-01 to F-44 minus the LATER rows below.)
+Count: 28 rows. (44 minus the 16 post-launch rows below.)
 
 ## Cross-cutting commitments (not numbered features, same proof rule)
 
@@ -51,46 +51,53 @@ Count: 28 rows. (F-01 to F-44 minus the LATER rows below.)
 | --- | --- | --- | --- | --- | --- |
 | X-01 | Age gate and verified parental consent before any account exists | rule 11 | M2 | TODO | |
 | X-02 | Export all memories, delete account, rest/pause from settings in two taps | rule 10 | M2, M4 | TODO | |
-| X-03 | Copy guard scans every string file and language at build time | rule 3, 6, 7 | M1 | TODO | |
-| X-04 | Home / Forever mode is explicit and every behaviour respects it | rule 7, 8 | M1 | TODO | |
+| X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | TODO | |
+| X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | TODO | |
 | X-05 | One entitlement record from Play, StoreKit 2, Razorpay; lapse goes to basics | rule 9 | M8 | TODO | |
 | X-06 | Switch Home to Forever keeps everything, softens tone, asks first | rules 7, 8 | M9 | TODO | |
 | X-07 | Deterministic QC gate runs on every change (tools/qc-gate.js) | QC brief | M0 | DONE | tools/qc-gate.js, .github/workflows/qc-gate.yml |
-| X-08 | iOS builds in CI only (no Mac on this machine) | QC brief s4 | M0 | TODO | |
+| X-08 | iOS builds in CI only (no Mac on this machine); CI cannot deploy to production | QC brief s4 | M0 | TODO | |
+| X-09 | Typing reaction counts keys only: no key, text, app name or window title stored or sent; opt-in, tray switch | rule 14 | M6 | TODO | |
+| X-10 | Greetings: both sides tap, Forever off until owner turns on, under-18 off unless parent turns on, discovery token only | rule 15 | M11 | TODO | |
+| X-11 | Family widget shows only care that happened (never absence) | rule 16 | M5, M7 | TODO | |
+| X-12 | Rejected list stays refused: no pet voice or first-person letters, no loot boxes/gems, no NFTs, no aging-out, no leaderboards | section 9 | all | TODO | |
+| X-13 | Every post-launch feature sits behind its named flag until its milestone | section 6, 7 | M11+ | TODO | |
 
-## Later (post v1.0): the 16 features behind feature flags
+## Post-launch (M11 to M14): the 16 features behind feature flags
 
-Nothing here is built or enabled before v1.0 ships. Each gets its own milestone and QC gate.
+Built in their own milestone, only after v1.0 (M10) has passed and AV says go. Flag names are suggestions for the backend flag set; rename freely, but keep one flag per feature.
 
-| ID | Feature | Ver | Plan | Care | Flag name (suggested) |
-| --- | --- | --- | --- | --- | --- |
-| F-26 | Pet visits | v1.1 | ₹99 | | `pet_visits` |
-| F-29 | Tap to greet (QR; Forever greetings off until owner turns on) | v1.1 | Free | care | `tap_to_greet` |
-| F-30 | Friend stamps | v1.1 | Free | | `friend_stamps` |
-| F-07 | Their real sounds | v1.2 | ₹99 | high | `real_sounds` |
-| F-22 | How was your day (one-tap mood; never diagnoses) | v1.2 | ₹49 | care | `mood_checkin` |
-| F-28 | Shared memory wall (any member can hide a memory) | v1.2 | ₹99 | care | `memory_wall` |
-| F-31 | Perks up near friends | v1.2 | Free | | `nearby_friends` |
-| F-36 | Anniversary care (opt-in date chosen by owner) | v1.2 | ₹149 | care | `anniversary_care` |
-| F-39 | Tricks | v1.2 | ₹99 | | `tricks` |
-| F-41 | The pet's corner (bed, bowl, blanket) | v1.2 | ₹99 | | `pet_corner` |
-| F-08 | Grows up with them (Home mode only) | v1.3 | ₹49 | | `grows_up` |
-| F-35 | Keepsake book | v1.3 | ₹149 | | `keepsake_book` |
-| F-37 | Notes inspired by the pet (AI labelled, off by default) | v1.3 | ₹149 | high | `ai_notes` |
-| F-43 | Real pet care log (Home mode) | v1.3 | ₹99 | | `care_log` |
-| F-44 | Pet's own diary | v1.3 | ₹49 | | `pet_diary` |
-| F-42 | Name-triggered assistant (assistant speaks as itself; pet never talks) | v2.0 | ₹149 | care | `assistant` |
+| ID | Feature | Ver | Plan | Milestone | Care | Flag name |
+| --- | --- | --- | --- | --- | --- | --- |
+| F-26 | Pet visits | v1.1 | ₹99 | M11 | | `pet_visits` |
+| F-29 | Tap to greet (Nearby / Multipeer / QR; Forever off until owner turns on) | v1.1 | Free | M11 | care | `tap_to_greet` |
+| F-30 | Friend stamps | v1.1 | Free | M11 | | `friend_stamps` |
+| F-07 | Their real sounds | v1.2 | ₹99 | M12 | high | `real_sounds` |
+| F-22 | How was your day (one-tap mood; never diagnoses) | v1.2 | ₹49 | M12 | care | `mood_checkin` |
+| F-28 | Shared memory wall (any member can hide a memory) | v1.2 | ₹99 | M12 | care | `memory_wall` |
+| F-31 | Perks up near friends (both apps open) | v1.2 | Free | M12 | | `nearby_friends` |
+| F-36 | Anniversary care (opt-in date chosen by owner) | v1.2 | ₹149 | M12 | care | `anniversary_care` |
+| F-39 | Tricks | v1.2 | ₹99 | M12 | | `tricks` |
+| F-41 | The pet's corner (bed, bowl, blanket) | v1.2 | ₹99 | M12 | | `pet_corner` |
+| F-08 | Grows up with them (Home mode only) | v1.3 | ₹49 | M13 | | `grows_up` |
+| F-35 | Keepsake book | v1.3 | ₹149 | M13 | | `keepsake_book` |
+| F-37 | Notes inspired by the pet (AI labelled, off by default) | v1.3 | ₹149 | M13 | high | `ai_notes` |
+| F-43 | Real pet care log (Home mode) | v1.3 | ₹99 | M13 | | `care_log` |
+| F-44 | Pet's own diary | v1.3 | ₹49 | M13 | | `pet_diary` |
+| F-42 | Name-triggered assistant (assistant speaks as itself; pet never talks) | v2.0 | ₹149 | M14 | care | `assistant` |
 
 Count: 16 rows. 28 + 16 = 44.
 
+M11 also switches on the yearly-plan test (built in M8, off at launch). M14 also launches Mac, iPad, watches and TVs (M15) — those platforms are not features in the 44; each needs its own ledger section when AV scopes it.
+
 ## Mapping notes (read before starting a milestone)
 
-- The roadmap's "v1.0 launch" is the end of M10, not M0. Version labels are for release scope; milestones are the build order.
+- The roadmap's "v1.0 launch" is the end of M10, not M0. Version labels are release scope; milestones are the build order.
+- M0 has no numbered feature: it delivers X-07 (gate) and X-08 (CI builds). M2 has none: X-01, X-02. M8 has none: X-05 and the F-04 purchase.
 - M1 builds only core logic and the trait mapping for F-02 and F-19. Their UI and evidence land in M4 and M9.
-- M2 has no numbered feature: it builds X-01, X-02 and the accounts module they depend on.
-- M3 builds the painting pipeline and the tweak step (F-03). F-04 is a human artist workflow: M3 only needs the opt-in request and its private status record, no artist tooling.
+- M3 builds the painting pipeline and the tweak step (F-03), plus the artist likeness check queue and internal review page for F-04. Payment hooks up in M8.
 - M4 is Android only. Windows-only rows (F-09, F-11) wait for M6. Rows shared across platforms list every milestone.
-- M7 (iPhone) adds F-01, F-05, F-06, F-25 in their widget / Lock Screen / Island form. Nothing may imply the pet roams over other apps.
-- M8 has no numbered feature: billing and X-05 carry it.
-- M9 completes the remaining v1.0 rows and X-06.
+- M5 adds the family care activity feed and the Android live family widget (F-25). M7 adds the iPhone widget / Lock Screen / Island forms of F-01, F-05, F-06, F-25. Nothing on iPhone may imply the pet roams over other apps.
+- M6 adds the Windows typing reaction (F-09) under rule 14: Raw Input key-down count in memory only; no key, text, app name or window title ever stored, logged or sent.
+- M11 greetings follow rule 15: both people tap, Forever off until owner turns on, under-18 accounts off unless the parent turns it on, discovery shares a short-lived token only.
 - Any row whose Care column says `care` or `high` needs a grief-safety test, not just a UI test.

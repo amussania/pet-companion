@@ -9,7 +9,11 @@ One per line, with date. Claude Code appends; never guesses the answer.
 - 2026-12-17 · Offer an assistant top-up pack?
 - 2026-12-17 · Are under-18 users in scope at launch? (The consent flow is built either way.)
 - 2026-12-18 · Feature list draft 2 is now in docs/FEATURE_LIST.md (44 features). Resolved: the earlier "feature list unreachable" note.
-- 2026-12-18 · F-04 Artist likeness check is a One-time purchase (around ₹299 to ₹499 to test), but CLAUDE.md says nothing is one-time except possibly the keepsake book. Is F-04 one-time, or a ₹99+ in-app service? Not built before M10 either way.
-- 2026-12-18 · Is the one-time price above a "price" the gate must not see hardcoded (it is a test range)? It stays in docs, never in code.
 - 2026-12-18 · F-44 Pet's own diary: is the daily line template-generated or AI-written? If AI, it carries the AI label and the high-grief-risk rules of rule 13.
 - 2026-12-18 · Tenure: does "Days together" count a day with any interaction, or any calendar day since the first meeting? CLAUDE.md rule 2 says any interaction; roadmap says days "spent".
+- 2026-12-18 · Competitor map (claude.ai/artifact/JiwCkyMJCu1vmCpRdLpALo) is linked in CLAUDE.md v2 but not captured in docs/reference/. Paste it and it goes into the repo.
+- 2026-12-18 · Who are the likeness-check artists, and what turnaround time is promised in copy? (CLAUDE.md s10: AV owns hiring and the turnaround promise.) Blocks any user-facing turnaround claim.
+- 2026-12-18 · Yearly-plan prices for the v1.1 test: CLAUDE.md suggests ₹399 / ₹799 / ₹1,199 and says "suggested". Confirm before M8 builds the store products (AV creates products, not Claude).
+- 2026-12-18 · Is the one-time likeness-check test range (₹299 to ₹499) a range Claude may show in admin/config seed, or a single price AV sets in the store later?
+
+Resolved 2026-12-18 by CLAUDE.md v2: F-04 artist likeness check is a one-time purchase (product ID `likeness_check`); the earlier conflict note is closed.

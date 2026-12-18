@@ -7,7 +7,8 @@ Claude Code writes code + appends docs/BUILD_LOG.md
         |
         v
 Gate 1  Deterministic gate  (tools/qc-gate.js, runs on every Stop hook and in CI)
-        copy guard, forbidden pet states, hardcoded prices, secret scan, traceability, test suite
+        copy guard, forbidden pet states, hardcoded prices, security patterns,
+        secret scan (working tree + git history), traceability, test suite
         verdict: PASS / FAIL / INCONCLUSIVE  (exit 0 / 1 / 2)
         |
         v
@@ -23,13 +24,27 @@ fire in seconds and it is cheap enough to run after every single change.
 It cannot tell you the app "feels" right or that a feature is really finished.
 That is Gate 2 and Gate 3.
 
+## What runs before Claude even acts (the guard hook)
+
+`.claude/hooks/guard.js` is a `PreToolUse` hook. It denies calls the builder must
+never make, before Claude gets a chance to try them twice:
+
+- editing `docs/QC_LOG.md` (Hermes writes it) or `docs/reference/`
+- `git push`, `gh repo create`, `gh pr create/merge`, force push
+- `cargo/npm/docker publish`, `terraform apply/destroy`, AWS write calls
+- reading `.env`, `.pem`, `.p12`
+- recursive delete of a root, home or parent path
+
+It is a second line behind `.claude/settings.json` permissions (deny > ask > allow).
+Self-test: `node tools/guard-selftest.js` (12 cases).
+
 ## Gate 1: tools/qc-gate.js
 
 Run it by hand any time:
 
 ```
 node tools/qc-gate.js . --tests "cargo test --workspace"    # full run
-node tools/qc-gate.js . --skip-tests                       # hook / CI quick run
+node tools/qc-gate.js . --skip-tests                       # quick run (Stop hook)
 node tools/qc-gate.js . --json                              # machine-readable QcResult
 ```
 
@@ -37,16 +52,18 @@ What each check does:
 
 | Check | Catches | Severity |
 | --- | --- | --- |
-| copy-guard | Banned phrases in `docs/copy/` and in string literals of code files | S1 |
-| forbidden-states | `Sick`, `Starving`, `Dead`, `Gone` and friends as enum/state names | S1 |
-| hardcoded-price | `₹49`, `$4.99`, `Rs 99` written straight into code | S2 |
-| secret-scan | gitleaks: API keys, tokens, private keys anywhere in the repo | S1 |
-| traceability | Missing `docs/BUILD_LOG.md`, incomplete latest entry, logged file that does not exist | S2 |
+| copy-guard | Banned phrases (rules 3/6/7/16) in `docs/copy/`, string literals, HTML text. Includes family-widget absence copy ("nobody fed", "hasn't been fed") | S1 |
+| forbidden-states | `Sick`, `Starving`, `Dead`, `Gone` and friends as enum/state names; `Hungry`/`Thin`/`Sad` states flagged for review | S1 / S2 |
+| hardcoded-price | `₹49`, `$4.99`, `Rs 99` written straight into code or copy files | S2 |
+| security-patterns | Global keyboard hook (`SetWindowsHookEx`, `WH_KEYBOARD_LL`), `addJavascriptInterface`, `eval`, TLS disabled, public S3 ACL, open 0.0.0.0/0 ingress, wrong AWS region, `pull_request_target`, unpinned actions, `write-all`, Rust `unwrap()` outside tests, `unsafe` outside FFI/renderer bridge or without `// SAFETY:` | S1 / S2 |
+| secret-scan | gitleaks on the working tree **and the full git history**, redacted. A key deleted in a later commit is still a leak | S1 |
+| traceability | Missing/incomplete latest `docs/BUILD_LOG.md` entry, logged file that does not exist, ledger ID that is not in `docs/FEATURES.md` | S2 |
 | test-suite | The test command you pass fails | S1 |
 
 Rules of the road, inherited from hermes-qc: a check that cannot run is **INCONCLUSIVE**,
 never PASS. Findings are S1/S2 only; S3 and S4 quality notes are Hermes' job in Gate 2.
-Copy guard scans string literals, so a comment saying "never sick" does not trip it.
+Copy guard scans string literals in code, so a comment saying "never sick" does not trip it.
+Symlinks are never followed; paths in logs must be repo-relative.
 
 The Stop hook in `.claude/settings.json` runs the quick gate after each Claude turn
 and writes to `docs/qc-gate-latest.txt`. It is a nudge, not a lock: the real gate is the
