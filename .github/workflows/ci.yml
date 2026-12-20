@@ -1,0 +1,121 @@
+name: ci
+
+# Format, lint, test and build every platform (CLAUDE.md section 4, X-08).
+# This workflow only builds and tests. It holds no secrets and has no deploy or release step.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Rust workspace + the Windows app shell.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Third-party actions are pinned to commit SHAs (same pins as qc-gate.yml).
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable, pinned 2026-12-18
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Build Windows app
+        run: cargo build --release -p pet-windows
+      - name: Windows app shows the core line
+        run: target/release/pet-windows.exe
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_NDK_VERSION: 4.1.2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable, pinned 2026-12-18
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android, x86_64-linux-android
+      # QC-NOTE: new pin, peeled commit of tag v6.5.0 read with git ls-remote on 2026-12-20. Caching off.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "8.11.1"
+          cache-disabled: true
+      - name: Test core on Linux
+        run: cargo test -p pet-ffi
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
+      - name: Build libpet_ffi.so
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: cargo ndk -t arm64-v8a -t x86_64 -o apps/android/app/src/main/jniLibs build -p pet-ffi --release
+      - name: Generate Kotlin bindings
+        run: >-
+          cargo run -p pet-ffi --features cli --bin uniffi-bindgen --
+          generate target/aarch64-linux-android/release/libpet_ffi.so
+          --language kotlin --out-dir apps/android/app/build/generated/uniffi
+      - name: Format, lint and build the Android app
+        working-directory: apps/android
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: gradle --no-daemon ktlintCheck lintDebug testDebugUnitTest assembleDebug
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable, pinned 2026-12-18
+        with:
+          toolchain: stable
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+      - name: Test core on macOS
+        run: cargo test -p pet-ffi
+      - name: Build libpet_ffi.a for device and simulator
+        run: |
+          cargo build -p pet-ffi --release --target aarch64-apple-ios
+          cargo build -p pet-ffi --release --target aarch64-apple-ios-sim
+      - name: Generate Swift bindings
+        run: |
+          set -euo pipefail
+          cargo build -p pet-ffi
+          cargo run -p pet-ffi --features cli --bin uniffi-bindgen -- \
+            generate target/debug/libpet_ffi.dylib --language swift --out-dir target/uniffi-swift
+          mkdir -p apps/ios/Generated/include
+          cp target/uniffi-swift/pet_ffi.swift apps/ios/Generated/
+          cp target/uniffi-swift/pet_ffiFFI.h apps/ios/Generated/include/
+          cp target/uniffi-swift/pet_ffiFFI.modulemap apps/ios/Generated/include/module.modulemap
+      - name: Package PetFFI.xcframework
+        run: |
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/libpet_ffi.a -headers apps/ios/Generated/include \
+            -library target/aarch64-apple-ios-sim/release/libpet_ffi.a -headers apps/ios/Generated/include \
+            -output apps/ios/Generated/PetFFI.xcframework
+      - name: Format check (swift-format)
+        run: xcrun swift-format lint --strict --recursive apps/ios/PetCompanion
+      # QC-NOTE: XcodeGen comes from Homebrew on the runner (not an action, so not SHA-pinned).
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd apps/ios && xcodegen generate
+      - name: Build the iPhone app (simulator, no signing)
+        working-directory: apps/ios
+        run: >-
+          xcodebuild -project PetCompanion.xcodeproj -target PetCompanion
+          -sdk iphonesimulator -configuration Debug
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build

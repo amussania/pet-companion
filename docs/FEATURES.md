@@ -56,7 +56,7 @@ Count: 28 rows. (44 minus the 16 post-launch rows below.)
 | X-05 | One entitlement record from Play, StoreKit 2, Razorpay; lapse goes to basics | rule 9 | M8 | TODO | |
 | X-06 | Switch Home to Forever keeps everything, softens tone, asks first | rules 7, 8 | M9 | TODO | |
 | X-07 | Deterministic QC gate runs on every change (tools/qc-gate.js) | QC brief | M0 | DONE | tools/qc-gate.js, .github/workflows/qc-gate.yml |
-| X-08 | iOS builds in CI only (no Mac on this machine); CI cannot deploy to production | QC brief s4 | M0 | TODO | |
+| X-08 | iOS builds in CI only (no Mac on this machine); CI cannot deploy to production | QC brief s4 | M0 | BUILT | .github/workflows/ci.yml (windows, android, ios jobs; contents: read, no secrets, no deploy step); core/crates/ffi/tests/hello_pet.rs. CI not yet run: no GitHub remote |
 | X-09 | Typing reaction counts keys only: no key, text, app name or window title stored or sent; opt-in, tray switch | rule 14 | M6 | TODO | |
 | X-10 | Greetings: both sides tap, Forever off until owner turns on, under-18 off unless parent turns on, discovery token only | rule 15 | M11 | TODO | |
 | X-11 | Family widget shows only care that happened (never absence) | rule 16 | M5, M7 | TODO | |
