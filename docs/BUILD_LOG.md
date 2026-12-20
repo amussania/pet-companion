@@ -36,3 +36,19 @@ Rules enforced: none from section 2 (no pet logic, no input handling); rule 14 u
 Tests: apps/windows/src/main.rs (1 unit test, passing)
 Open questions: none
 Ready for QC: yes
+
+## 2026-12-20 15:26 IST · M0 · apps/android
+Files: apps/android/settings.gradle.kts (new), apps/android/build.gradle.kts (new), apps/android/gradle.properties (new), apps/android/app/build.gradle.kts (new), apps/android/app/src/main/AndroidManifest.xml (new), apps/android/app/src/main/java/app/petcompanion/MainActivity.kt (new), apps/android/README.md (new)
+Purpose: Thin Kotlin + Jetpack Compose shell that calls the UniFFI Kotlin binding helloPet() and shows the line unchanged. No permissions, one exported launcher activity (required by the launcher), no pet logic. The native library and bindings are produced in CI (cargo-ndk + uniffi-bindgen) and are gitignored. Moves X-08 (ubuntu-latest CI job builds the APK).
+Rules enforced: none from section 2 (no pet logic); CLAUDE.md section 6 (thin shell, no inline copy: the only text shown comes from the core)
+Tests: none in this module; the shell has no logic of its own, and the line it shows is tested in core/crates/ffi/tests/hello_pet.rs (2 tests, passing). CI runs ktlintCheck, lintDebug, testDebugUnitTest and assembleDebug.
+Open questions: QC-NOTE: not built on this machine (no Android SDK, no JDK). First real build is the CI android job, which has not run yet because there is no GitHub remote. No Gradle wrapper is committed (generating gradle-wrapper.jar needs a local Gradle); CI pins Gradle 8.11.1. Placeholder applicationId app.petcompanion (docs/OPEN_QUESTIONS.md). New dependencies: AndroidX Compose BOM 2024.12.01, activity-compose 1.9.3 (Apache-2.0), JNA 5.15.0 (Apache-2.0 or LGPL-2.1, used under Apache-2.0; required by UniFFI Kotlin bindings), ktlint Gradle plugin 12.1.2 (MIT).
+Ready for QC: yes
+
+## 2026-12-20 15:26 IST · M0 · apps/ios
+Files: apps/ios/project.yml (new), apps/ios/PetCompanion/PetCompanionApp.swift (new), apps/ios/PetCompanion/ContentView.swift (new), apps/ios/README.md (new)
+Purpose: Thin Swift + SwiftUI shell that calls the UniFFI Swift binding helloPet() and shows the line unchanged. The Xcode project is generated in CI from project.yml by XcodeGen, so no hand-written project.pbxproj is committed. The pet stays inside the app; nothing draws over other apps. Moves X-08 (iOS builds in CI only, macos-latest).
+Rules enforced: none from section 2 (no pet logic); CLAUDE.md section 3 (iPhone pet never draws over other apps), section 6 (thin shell, no inline copy)
+Tests: none in this module; the shell has no logic of its own, and the line it shows is tested in core/crates/ffi/tests/hello_pet.rs (2 tests, passing). CI runs swift-format lint --strict and an unsigned simulator build.
+Open questions: QC-NOTE: not built on this machine (no Mac, no Xcode). First real build is the CI ios job, not yet run (no GitHub remote). Placeholder bundle ID app.petcompanion (docs/OPEN_QUESTIONS.md). XcodeGen (MIT) is installed by Homebrew in CI as a build tool only, not linked into the app.
+Ready for QC: yes
