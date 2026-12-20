@@ -60,3 +60,11 @@ Rules enforced: none from section 2 directly; QC brief section 4 (Terraform and 
 Tests: runs core/crates/ffi/src/lib.rs (3 unit tests), core/crates/ffi/tests/hello_pet.rs (2 integration tests), apps/windows/src/main.rs (1 unit test); 6 passing locally with cargo test --workspace
 Open questions: QC-NOTE: the workflow has never run (no GitHub remote; nothing is pushed from this session). Only the windows job steps were reproduced locally (fmt, clippy, test, build, run). The android and ios jobs are untested until AV adds the remote, so "CI green on all three platforms" (M0 done-when) is not yet shown. New pin gradle/actions/setup-gradle e8fca55 (peeled commit of tag v6.5.0, read with git ls-remote on 2026-12-20); the other three pins are the ones in qc-gate.yml. cargo-ndk 4.1.2 is installed with --locked from crates.io; XcodeGen comes from Homebrew.
 Ready for QC: yes
+
+## 2026-12-20 15:32 IST · M0 · android CI fixes (self-review)
+Files: .github/workflows/ci.yml (changed), apps/android/.editorconfig (new)
+Purpose: Two defects found in self-review of the android job before any CI run. (1) The job read runner-image variables ANDROID_NDK_LATEST_HOME and JAVA_HOME_17_X64 through the env context, which only holds workflow-defined variables, so ANDROID_NDK_HOME and JAVA_HOME were set to empty strings. They are now exported inside the run scripts. (2) ktlint function-naming would reject the PascalCase @Composable HelloPetScreen; apps/android/.editorconfig sets ktlint_function_naming_ignore_when_annotated_with = Composable (standard Compose setting). cargo-ndk 4.x flags checked against its README and changelog: -t takes ABI names and repeats, -o writes the jniLibs layout, ANDROID_NDK_HOME sets the NDK, and -p passes through to cargo build. Moves X-08.
+Rules enforced: none from section 2; QC brief section 4 (CI hygiene unchanged: contents: read, SHA pins, no secrets, no deploy)
+Tests: no new tests; cargo test --workspace (6 tests, passing) and the full gate re-run after this change
+Open questions: QC-NOTE: android and ios jobs are still unexecuted (no GitHub remote). Tried adding backend/crates/* to the workspace members as the M0 prompt describes; cargo rejects a glob that matches no directory, so backend joins in M2 with its first crate (QC-NOTE kept in Cargo.toml).
+Ready for QC: yes

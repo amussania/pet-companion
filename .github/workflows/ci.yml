@@ -60,10 +60,12 @@ jobs:
         run: cargo test -p pet-ffi
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
+      # Runner-image variables (ANDROID_NDK_LATEST_HOME, JAVA_HOME_17_X64) are shell env vars,
+      # not part of the workflow env context, so they are read inside the scripts.
       - name: Build libpet_ffi.so
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: cargo ndk -t arm64-v8a -t x86_64 -o apps/android/app/src/main/jniLibs build -p pet-ffi --release
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t x86_64 -o apps/android/app/src/main/jniLibs build -p pet-ffi --release
       - name: Generate Kotlin bindings
         run: >-
           cargo run -p pet-ffi --features cli --bin uniffi-bindgen --
@@ -71,9 +73,9 @@ jobs:
           --language kotlin --out-dir apps/android/app/build/generated/uniffi
       - name: Format, lint and build the Android app
         working-directory: apps/android
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
-        run: gradle --no-daemon ktlintCheck lintDebug testDebugUnitTest assembleDebug
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          gradle --no-daemon ktlintCheck lintDebug testDebugUnitTest assembleDebug
 
   ios:
     runs-on: macos-latest
