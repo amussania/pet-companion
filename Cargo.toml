@@ -1,0 +1,31 @@
+# Workspace for the Rust code: core/ (shared pet core), backend/ (from M2), apps/windows/.
+# CLAUDE.md sections 4 and 5. Android and iOS shells live in apps/ but are not Cargo crates.
+[workspace]
+resolver = "3"
+members = [
+    "core/crates/*",
+    "apps/windows",
+]
+# QC-NOTE: backend/crates/* is added in M2, when the first backend crate exists (none in M0 scope).
+
+[workspace.package]
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+version = "0.1.0"
+
+[workspace.dependencies]
+# UniFFI is the FFI layer named in CLAUDE.md section 4. Licence MPL-2.0 (not GPL/AGPL).
+uniffi = "0.33"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

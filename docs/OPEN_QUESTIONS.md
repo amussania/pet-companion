@@ -17,3 +17,5 @@ One per line, with date. Claude Code appends; never guesses the answer.
 - 2026-12-18 · Is the one-time likeness-check test range (₹299 to ₹499) a range Claude may show in admin/config seed, or a single price AV sets in the store later?
 
 Resolved 2026-12-18 by CLAUDE.md v2: F-04 artist likeness check is a one-time purchase (product ID `likeness_check`); the earlier conflict note is closed.
+- 2026-12-20 · App name, Android applicationId and iOS bundle ID are undecided. M0 uses placeholders (app.petcompanion / app.petcompanion.core / "Pet companion"). Please pick the real IDs before any store setup.
+- 2026-12-20 · UniFFI (named in CLAUDE.md section 4) is licensed MPL-2.0: file-level copyleft, not GPL or AGPL. Used unmodified as a library. Confirm this is acceptable or ask for an ADR.

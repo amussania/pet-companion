@@ -1,0 +1,34 @@
+[package]
+name = "pet-ffi"
+description = "UniFFI facade over the pet core. The only crate the Android, iOS and Windows apps link."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+name = "pet_ffi"
+# lib: linked by apps/windows; cdylib: Android (.so via cargo-ndk); staticlib: iOS XCFramework.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[[bin]]
+# Binding generator for Kotlin and Swift. Only built with --features cli (CI), never in the app.
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+uniffi = { workspace = true }
+
+[build-dependencies]
+# Reads docs/copy/strings.en.json at build time so no user-facing text is inline (CLAUDE.md s6).
+serde_json = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

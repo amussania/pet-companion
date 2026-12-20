@@ -1,0 +1,6 @@
+# UniFFI binding configuration for pet-ffi.
+# QC-NOTE: the Kotlin package name is a placeholder until AV picks the app ID (see docs/OPEN_QUESTIONS.md).
+
+[bindings.kotlin]
+package_name = "app.petcompanion.core"
+cdylib_name = "pet_ffi"

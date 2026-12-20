@@ -1,5 +1,6 @@
 {
   "_note": "All user-facing text lives here (CLAUDE.md section 6). Home and Forever variants where tone differs. Strings here must pass the copy guard in tools/qc-gate.js.",
+  "dev.hello_pet": "Hello from the pet core.",
   "pet.first_meeting.home": "Biscuit looks up, tail thumping.",
   "pet.first_meeting.forever": "Biscuit settles beside you, warm and calm.",
   "pet.sunny_spot": "Biscuit found a sunny spot by the window.",

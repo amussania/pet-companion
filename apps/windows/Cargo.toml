@@ -1,0 +1,18 @@
+[package]
+name = "pet-windows"
+description = "Windows companion app shell. M0: prints the hello-pet line from the shared core."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "pet-windows"
+path = "src/main.rs"
+
+[dependencies]
+# The Windows app links the core only through the FFI facade, like the phone apps (CLAUDE.md s5).
+pet-ffi = { path = "../../core/crates/ffi" }
+
+[lints]
+workspace = true

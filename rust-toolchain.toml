@@ -1,0 +1,7 @@
+# CLAUDE.md section 4: stable toolchain, edition 2024 (set in Cargo.toml).
+# Mobile targets (aarch64-linux-android, aarch64-apple-ios, ...) are added by CI jobs, not here,
+# so a local build never downloads them.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

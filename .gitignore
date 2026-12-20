@@ -1,10 +1,38 @@
+# Rust
 target/
+
+# Node
 node_modules/
+
+# Secrets and signing material: never committed (CLAUDE.md section 6)
 .env
 .env.*
 *.pem
 *.p12
+*.key
+*.jks
+*.keystore
 *.mobileprovision
+
+# OS / editors
 .DS_Store
+.idea/
+.vscode/
+
+# Gate output written by the Stop hook
 docs/qc-gate-latest.txt
+
+# Art backups
 art/*.riv.bak
+
+# Android: build output, local SDK path, generated FFI bindings and native libraries
+apps/android/.gradle/
+apps/android/**/build/
+apps/android/local.properties
+apps/android/app/src/main/jniLibs/
+
+# iOS: generated project, FFI bindings and XCFramework (built in CI)
+apps/ios/*.xcodeproj/
+apps/ios/Generated/
+apps/ios/build/
+DerivedData/
