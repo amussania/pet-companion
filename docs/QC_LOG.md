@@ -35,3 +35,15 @@ Ledger: X-08 BUILT, evidence names ci.yml and hello_pet.rs; stays BUILT until th
 Not verified here (environment): the android and ios CI jobs have never run; this machine has no Android SDK, JDK or Xcode, so they can only be verified by one GitHub Actions run. Nothing was pushed; commits are local (872b38e, d0117df, fa345ff, b3b0db1).
 Open questions for AV: (a) confirm UniFFI MPL-2.0 is acceptable (not GPL/AGPL, file-level copyleft only); (b) pick the real Android applicationId / iOS bundle ID / Kotlin package (M0 placeholders: app.petcompanion, app.petcompanion.core); (c) review the new copy line dev.hello_pet "Hello from the pet core." (dev-only smoke line, same in Home and Forever).
 Next: AV adds a GitHub remote and lets ci.yml run once. Hermes reviews that run, then M0 can move to PASS and M1 can start.
+
+## 2026-12-20 11:12 IST · Gate 2 closure: M0 CI run on GitHub Actions (run 50616823506, commit 0efae5e, branch main)
+Verdict: PASS (M0 closed)
+1. [note] ci.yml run 50616823506 on push to main: all three jobs green. windows (fmt, clippy -D warnings, cargo test --workspace, release build, run of pet-windows.exe), android (core tests on Linux, cargo-ndk libpet_ffi.so, Kotlin bindings, gradle ktlintCheck lintDebug testDebugUnitTest assembleDebug), ios (core tests on macOS, device + simulator static libs, Swift bindings, PetFFI.xcframework, swift-format lint --strict, XcodeGen, simulator build). https://github.com/amussania/pet-companion/actions/runs/50616823506
+2. [note] qc-gate workflow run 50616823433 on the same commit: success (gate PASS with cargo test --workspace).
+3. [note] Earlier qc-gate failure 50375887535 (2026-12-18) was expected: the repo had no Cargo.toml before M0. Superseded.
+4. [note] Item 1 of the 16:10 review (rust-toolchain.toml mobile targets) did not bite: the android and ios jobs passed as written. No change needed.
+5. [note] Repo is private: https://github.com/amussania/pet-companion. Push of local commits b59bd02..0efae5e to main succeeded with the gh token.
+Tests run: CI (all three platform jobs, see run 50616823506); local re-run on fresh clone of b3b0db1 before push (gate PASS, 6 tests).
+Hard rules checked: 1, 6, 14, 16 (nothing new landed since the 16:10 review).
+Ledger: X-08 moves BUILT -> PASS (CI green on all three platforms; evidence: QC_LOG 16:10 entry + CI run 50616823506). X-07 stays DONE.
+Next: AV says go for M1. Prompt is docs/FIRST_PROMPT.md, per-milestone table row M1 (F-02, F-19, X-03, X-04).
