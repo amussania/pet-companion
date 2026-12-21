@@ -88,12 +88,29 @@ proptest! {
     fn one_interaction_from_any_reachable_state_makes_it_happy(
         mode in any_mode(), traits in any_traits(), seed in any::<u64>(), steps in steps(),
         gap in any_gap(), minute in 0u16..1440,
-        event in prop_oneof![Just(Event::Tap), prop::sample::select(Interaction::ALL).prop_map(Event::Interaction)],
+        event in prop_oneof![Just(Event::Tap), Just(Event::PersonReturned), prop::sample::select(Interaction::ALL).prop_map(Event::Interaction)],
     ) {
         let (mut brain, now) = run(mode, traits, seed, &steps);
         let b = brain.step(input(now.saturating_add(gap), event, minute));
         prop_assert_eq!(brain.mood(), Mood::Happy);
         prop_assert!(!matches!(b, Behaviour::SulkyTurnAway | Behaviour::Nap | Behaviour::NapInFavouriteSpot), "greeted with {}", b);
+    }
+}
+
+#[test]
+fn returning_after_a_long_absence_is_a_happy_greeting_without_any_touch() {
+    for mode in Mode::ALL {
+        let mut brain = Brain::new(*mode, pet_model::Traits::NEUTRAL, Timestamp(0), 9);
+        // A week away; the app wakes up and ticks before the person does anything.
+        brain.step(input(7 * 86_400, Event::Tick, 600));
+        assert_ne!(brain.mood(), Mood::Happy);
+        let b = brain.step(input(7 * 86_400 + 1, Event::PersonReturned, 600));
+        assert_eq!(brain.mood(), Mood::Happy);
+        assert_eq!(b, Behaviour::HappyWiggle);
+        // The next idle moment stays happy, not sleepy or sulky.
+        let next = brain.step(input(7 * 86_400 + 60, Event::Tick, 600));
+        assert_eq!(brain.mood(), Mood::Happy);
+        assert_ne!(next, Behaviour::SulkyTurnAway);
     }
 }
 

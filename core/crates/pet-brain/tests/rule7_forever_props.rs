@@ -67,7 +67,7 @@ fn exhaustive_traits_and_events_in_forever() {
     let toys: Vec<Option<Toy>> = std::iter::once(None)
         .chain(Toy::ALL.iter().copied().map(Some))
         .collect();
-    let events: Vec<Event> = [Event::Tick, Event::Tap]
+    let events: Vec<Event> = [Event::Tick, Event::Tap, Event::PersonReturned]
         .into_iter()
         .chain(Interaction::ALL.iter().copied().map(Event::Interaction))
         .collect();

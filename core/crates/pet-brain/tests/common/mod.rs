@@ -45,6 +45,7 @@ pub fn any_event() -> impl Strategy<Value = Event> {
     prop_oneof![
         3 => Just(Event::Tick),
         2 => Just(Event::Tap),
+        1 => Just(Event::PersonReturned),
         2 => prop::sample::select(Interaction::ALL).prop_map(Event::Interaction),
     ]
 }

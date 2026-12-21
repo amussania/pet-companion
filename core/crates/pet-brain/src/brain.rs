@@ -57,8 +57,8 @@ impl Brain {
 
     /// Advances the brain by one input and returns the behaviour to play (rules 1 and 7).
     ///
-    /// Neglect can only make the pet sleepy, or in Home mode a little sulky; any interaction
-    /// or tap makes it happy again at once (rule 1). The returned behaviour is always allowed
+    /// Neglect can only make the pet sleepy, or in Home mode a little sulky; the person
+    /// returning, any interaction or a tap makes it happy again at once (rule 1). The returned behaviour is always allowed
     /// in the brain's mode (rule 7).
     pub fn step(&mut self, input: Input) -> Behaviour {
         let now = if input.now > self.clock {
@@ -75,6 +75,13 @@ impl Brain {
             }
             Event::Interaction(kind) => self.interact(kind, now, input),
             Event::Tap => self.tap(now),
+            Event::PersonReturned => {
+                if self.greet(now) {
+                    Behaviour::HappyWiggle
+                } else {
+                    Behaviour::Wag
+                }
+            }
         };
         self.mood = shape_mood(self.mood, self.mode);
         shape_behaviour(raw, self.mode)

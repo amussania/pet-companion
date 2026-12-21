@@ -25,6 +25,9 @@ pub enum Event {
     Interaction(Interaction),
     /// A single tap on the pet. Five quick taps set off the comic grumble (F-15).
     Tap,
+    /// The person is back: the app came to the front or the device was unlocked. The pet is
+    /// happy at once, without the person having to touch it (rule 1).
+    PersonReturned,
 }
 
 /// One step of input to the brain.
