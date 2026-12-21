@@ -30,7 +30,7 @@ If a feature is not a row here, it was not supposed to be built.
 | F-16 | Sleep with you (bedtime, snores, respects do not disturb) | v1.0 | ₹49 | M4 | | TODO | |
 | F-17 | Fetch and play (ball; cursor chase on Windows) | v1.0 | ₹49 | M4, M6 | | TODO | |
 | F-18 | Little surprises (zoomies, stolen icon, odd naps; none frightening in Forever) | v1.0 | ₹49 | M4 | | TODO | |
-| F-19 | Days together (monotonic counter, never resets) | v1.0 | ₹49 | M1, M9 | | TODO | |
+| F-19 | Days together (monotonic counter, never resets) | v1.0 | ₹49 | M1, M9 | | BUILT | M1 counter and storage: core/crates/store/src/days.rs, core/crates/store/migrations/0001_initial.sql, core/crates/pet-model/src/days.rs; core/crates/store/tests/days_together_props.rs; core/crates/rules/tests/rule2_days_together.rs; core/crates/pet-model/tests/days_together_props.rs. Display is M9 |
 | F-20 | Pet reminders (stretch, water, bedtime; max 2 a day, quiet hours) | v1.0 | ₹49 | M4 | | TODO | |
 | F-21 | Celebrates you (happy spin after a nudge) | v1.0 | ₹49 | M4 | | TODO | |
 | F-23 | Family nudges (note carried by the pet; receiver controls) | v1.0 | ₹99 | M5 | | TODO | |
