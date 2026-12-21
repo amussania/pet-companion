@@ -39,6 +39,8 @@ pub struct Options {
     pub verifier: bool,
     /// false: the production `NoConsentMailer`.
     pub mailer: bool,
+    /// Argon2 checks allowed at once (the default here is 4).
+    pub max_concurrent_password_checks: usize,
 }
 
 impl Default for Options {
@@ -47,6 +49,7 @@ impl Default for Options {
             minor_signups: MinorSignups::Enabled,
             verifier: true,
             mailer: true,
+            max_concurrent_password_checks: 4,
         }
     }
 }
@@ -94,7 +97,7 @@ pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
         minor_signups: opts.minor_signups,
         max_failed_logins: MAX_FAILED,
         lockout: LOCKOUT,
-        max_concurrent_password_checks: 4,
+        max_concurrent_password_checks: opts.max_concurrent_password_checks,
         password_check_wait: std::time::Duration::from_secs(2),
     };
     let ports = Ports {

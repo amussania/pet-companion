@@ -215,7 +215,19 @@ async fn duplicate_email_is_refused_case_insensitively(pool: PgPool) {
 
 #[sqlx::test(migrator = "pet_db::MIGRATOR")]
 async fn parallel_wrong_guesses_cannot_get_past_the_failure_limit(pool: PgPool) {
-    let app = app(pool).await;
+    // Enough password-check slots for all 10 guesses at once. With the harness default of 4
+    // slots and a 2 s wait, guesses queued behind slow debug-build Argon2 checks time out as
+    // Busy (503) instead of reaching the lockout, so the 429 count came up short and the test
+    // was flaky (Hermes M2 review item 1). Every other setting stays the harness default; the
+    // lockout code and production config are unchanged.
+    let app = app_with(
+        pool,
+        Options {
+            max_concurrent_password_checks: 10,
+            ..Options::default()
+        },
+    )
+    .await;
     app.sign_up_adult("burst@example.com").await;
     let wrong = json!({"email": "burst@example.com", "password": "not the right passphrase"});
     let calls = (0..10).map(|_| app.call(Method::POST, "/v1/sessions", None, Some(wrong.clone())));
