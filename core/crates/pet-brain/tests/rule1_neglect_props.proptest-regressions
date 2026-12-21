@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 6da3604759bc83636319df4eb760c4615f79b012b634caaa1ea48f74630f6945 # shrinks to mode = Home, traits = Traits { energy: Low, affection: Low, sleep_spot: Bed, favourite_toy: None, head_tilt: false, whistle_reaction: false, zoomies_after_dinner: false }, seed = 0, steps = [(2305843009213693951, Tick, 0), (2305843009213693951, Tick, 0), (2305843009213693951, Tick, 0), (2305843009213693951, Tick, 0), (0, Tap, 0)], away_days = 1, ticks = 1, minute = 0
+cc fb32eaeb15d0d1dd91321a809c9509f722ee225a1f5a02ccbca1332c448623d3 # shrinks to mode = Home, traits = Traits { energy: Low, affection: Low, sleep_spot: Bed, favourite_toy: None, head_tilt: false, whistle_reaction: false, zoomies_after_dinner: false }, seed = 0, steps = [(-25642, Tick, 0), (-49959, Tick, 0)], away_days = 1, ticks = 1, minute = 0

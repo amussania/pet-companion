@@ -1,0 +1,17 @@
+[package]
+name = "pet-brain"
+description = "The pet's mood and behaviour state machine, and the quirk quiz trait mapping."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[dependencies]
+pet-model = { workspace = true }
+rules = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

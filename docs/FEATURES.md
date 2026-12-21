@@ -15,7 +15,7 @@ If a feature is not a row here, it was not supposed to be built.
 | ID | Feature | Ver | Plan | Milestone | Care | Status | Evidence (test / file / QC entry) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-01 | The first meeting (reveal, shareable clip; Forever: press play, never autoplay) | v1.0 | Free | M4, M7 | care | TODO | |
-| F-02 | Quirk quiz maps answers to traits and behaviour | v1.0 | ₹49 | M1, M4 | | TODO | |
+| F-02 | Quirk quiz maps answers to traits and behaviour | v1.0 | ₹49 | M1, M4 | | BUILT | M1 model and mapping: core/crates/pet-model/src/quiz.rs, core/crates/pet-brain/src/quiz.rs; core/crates/pet-brain/tests/quiz_mapping.rs. Quiz screens are M4 |
 | F-03 | Coat from a photo, "does this look like Bruno?" tweak step | v1.0 | ₹49 | M3 | care | TODO | |
 | F-04 | Artist likeness check: opt-in paid job, artist queue, internal review page | v1.0 | One-time | M3, M8 | care | TODO | |
 | F-05 | Answers to its name (tap on phones, voice on Windows) | v1.0 | ₹49 | M4, M6, M7 | | TODO | |
@@ -52,7 +52,7 @@ Count: 28 rows. (44 minus the 16 post-launch rows below.)
 | X-01 | Age gate and verified parental consent before any account exists | rule 11 | M2 | TODO | |
 | X-02 | Export all memories, delete account, rest/pause from settings in two taps | rule 10 | M2, M4 | TODO | |
 | X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | BUILT | core/crates/rules/src/copy_guard.rs (called from core/crates/ffi/build.rs, so a banned line fails every app build); core/crates/rules/tests/copy_guard.rs; core/crates/rules/tests/gate_sync.rs |
-| X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | TODO | |
+| X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | BUILT | core/crates/pet-model/src/mode.rs (no Default); core/crates/rules/src/forever.rs (choke point); core/crates/pet-model/tests/model.rs; core/crates/rules/tests/rule7_forever.rs; core/crates/pet-brain/tests/rule7_forever_props.rs |
 | X-05 | One entitlement record from Play, StoreKit 2, Razorpay; lapse goes to basics | rule 9 | M8 | TODO | |
 | X-06 | Switch Home to Forever keeps everything, softens tone, asks first | rules 7, 8 | M9 | TODO | |
 | X-07 | Deterministic QC gate runs on every change (tools/qc-gate.js) | QC brief | M0 | DONE | tools/qc-gate.js, .github/workflows/qc-gate.yml |

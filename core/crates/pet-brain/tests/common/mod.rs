@@ -1,0 +1,74 @@
+//! Shared proptest strategies for the brain tests.
+
+#![allow(dead_code)]
+
+use pet_brain::{Event, Input, Interaction};
+use pet_model::{Level, LocalMinute, Mode, SleepSpot, Timestamp, Toy, Traits};
+use proptest::prelude::*;
+
+pub fn any_mode() -> impl Strategy<Value = Mode> {
+    prop::sample::select(Mode::ALL)
+}
+
+pub fn any_traits() -> impl Strategy<Value = Traits> {
+    (
+        prop::sample::select(Level::ALL),
+        prop::sample::select(Level::ALL),
+        prop::sample::select(SleepSpot::ALL),
+        prop::option::of(prop::sample::select(Toy::ALL)),
+        any::<bool>(),
+        any::<bool>(),
+        any::<bool>(),
+    )
+        .prop_map(
+            |(
+                energy,
+                affection,
+                sleep_spot,
+                favourite_toy,
+                head_tilt,
+                whistle_reaction,
+                zoomies_after_dinner,
+            )| Traits {
+                energy,
+                affection,
+                sleep_spot,
+                favourite_toy,
+                head_tilt,
+                whistle_reaction,
+                zoomies_after_dinner,
+            },
+        )
+}
+
+pub fn any_event() -> impl Strategy<Value = Event> {
+    prop_oneof![
+        3 => Just(Event::Tick),
+        2 => Just(Event::Tap),
+        2 => prop::sample::select(Interaction::ALL).prop_map(Event::Interaction),
+    ]
+}
+
+/// Seconds to move the clock by: mostly short, sometimes days or years, sometimes backwards.
+pub fn any_gap() -> impl Strategy<Value = i64> {
+    prop_oneof![
+        4 => 0i64..10,
+        3 => 0i64..(6 * 3600),
+        2 => 0i64..(90 * 86_400),
+        1 => -86_400i64..0,
+        // A century away. (Saturating clocks at the i64 limits are covered in extreme_timestamps_do_not_panic.)
+        1 => Just(100 * 365 * 86_400),
+    ]
+}
+
+pub fn steps() -> impl Strategy<Value = Vec<(i64, Event, u16)>> {
+    prop::collection::vec((any_gap(), any_event(), 0u16..1440), 0..120)
+}
+
+pub fn input(now: i64, event: Event, minute: u16) -> Input {
+    Input {
+        now: Timestamp(now),
+        local_minute: LocalMinute::new(minute),
+        event,
+    }
+}
