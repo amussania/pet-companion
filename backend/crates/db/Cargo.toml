@@ -1,0 +1,23 @@
+[package]
+name = "pet-db"
+description = "Postgres pool and forward-only migrations for the backend (CLAUDE.md section 5: backend/crates/db)."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+name = "pet_db"
+
+[[bin]]
+name = "pet-db-migrate"
+path = "src/bin/migrate.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

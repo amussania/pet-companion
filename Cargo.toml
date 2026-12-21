@@ -4,9 +4,12 @@
 resolver = "3"
 members = [
     "core/crates/*",
+    "backend/crates/*",
     "apps/windows",
 ]
-# QC-NOTE: backend/crates/* is added in M2, when the first backend crate exists (none in M0 scope).
+# QC-NOTE: the backend crates use sqlx compile-time checked queries against a live, migrated
+# Postgres (DATABASE_URL). There is no committed .sqlx offline cache, so building or testing them
+# needs the database: see docs/HOW_QC_WORKS.md. The Windows CI job excludes them for that reason.
 
 [workspace.package]
 edition = "2024"
@@ -22,10 +25,34 @@ uniffi = "0.33"
 # rusqlite MIT (bundled SQLite is public domain), proptest MIT/Apache-2.0 (dev only).
 thiserror = "2"
 serde_json = "1"
-rusqlite = { version = "0.44", features = ["bundled"] }
+# QC-NOTE: rusqlite pinned to 0.39 (was 0.44) so libsqlite3-sys (0.37) fits the range sqlx-sqlite
+# declares; Cargo checks `links` across optional deps too. See docs/adr/0001-rusqlite-0.39-for-sqlx.md.
+rusqlite = { version = "0.39", features = ["bundled"] }
 proptest = "1"
 pet-model = { path = "core/crates/pet-model" }
 rules = { path = "core/crates/rules", package = "pet-rules" }
+
+# M2 backend (CLAUDE.md section 4: Axum, Tokio, sqlx, Postgres 16+, tracing). Licences are
+# re-checked with cargo metadata over Cargo.lock and recorded in docs/BUILD_LOG.md.
+anyhow = "1"
+argon2 = "0.5"
+async-trait = "0.1"
+axum = "0.8"
+base64 = "0.22"
+getrandom = "0.3"
+http-body-util = "0.1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-native-roots", "postgres", "macros", "migrate", "uuid", "time"] }
+time = { version = "0.3", features = ["serde", "serde-human-readable", "parsing", "formatting", "macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["limit", "set-header", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+pet-db = { path = "backend/crates/db" }
+pet-accounts = { path = "backend/crates/accounts" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
