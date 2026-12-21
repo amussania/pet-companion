@@ -10,7 +10,7 @@ Everything is in `ap-south-1` (Mumbai) except the backup copy, which goes to `ap
 
 | File | Creates |
 | --- | --- |
-| `versions.tf` | Terraform >= 1.9, AWS provider ~> 6.0, default provider in `ap-south-1`, aliased `backup` provider in `ap-south-2`, partial S3 backend |
+| `versions.tf` | Terraform >= 1.11 (S3-native state locking), AWS provider ~> 6.0, default provider in `ap-south-1`, aliased `backup` provider in `ap-south-2`, partial S3 backend |
 | `locals.tf` | Name prefix `<project>-<environment>`, default tags (`project`, `environment`, `managed_by`), account, partition and region lookups |
 | `network.tf` | VPC with DNS on; private subnets (ECS, RDS, endpoints) and public subnets (ALB only) across `az_count` AZs; internet gateway; locked default security group. **No NAT gateway.** The public route table has a default route to the internet gateway (it admits nothing by itself; the ALB security group allows only CloudFront) |
 | `endpoints.tf` | S3 gateway endpoint; interface endpoints for `ecr.api`, `ecr.dkr`, `logs`, `secretsmanager` with private DNS; endpoint security group allowing 443 only from the ECS security group |

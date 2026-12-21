@@ -3,7 +3,7 @@
 # Terraform item 1 (everything in ap-south-1 unless it is a backup copy to ap-south-2).
 
 terraform {
-  required_version = ">= 1.9"
+  required_version = ">= 1.11" # use_lockfile (S3-native state locking) is stable from 1.11
 
   required_providers {
     aws = {
