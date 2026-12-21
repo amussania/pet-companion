@@ -91,3 +91,6 @@ Pushed by Hermes on AV's instruction: e42ac16..d5a0ea8 to origin/main (8 commits
 CI run 50801183703 (ci.yml) on d5a0ea8: all 5 jobs success. backend (Linux, postgres:16 service pinned by digest): fmt, migrate, clippy -D warnings, test = 73 passed (11+3+6+4+12+22+9+6 across binaries); terraform: fmt -check, init -backend=false, validate success (the first CI run passed fmt, no fix needed); windows; ios; android. https://github.com/amussania/pet-companion/actions/runs/50801183703
 qc-gate run 50801183651 on the same commit: PASS (all 7 checks incl. test-suite). https://github.com/amussania/pet-companion/actions/runs/50801183651
 Item 1 (flaky lockout-parallel test) stays OPEN: a single green CI run does not close a test that fails about 1 run in 3-4 under `--workspace` load. Verdict remains CHANGES until the fix commit passes the gate twice. Item 2 also open (not reproduced here).
+
+### Addendum, 2026-12-21 23:34 IST · M2 closure pushed (c35c823 on top of 70dca48)
+Pushed 84ad770..c35c823 to origin/main. CI run 50859226957 on c35c823: all 5 jobs success (backend, terraform, windows, ios, android). qc-gate run 50859226881: success. M2 closed, PASS, at commit 70dca48. https://github.com/amussania/pet-companion/actions/runs/50859226957
