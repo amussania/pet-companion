@@ -42,8 +42,16 @@ fn every_named_enum_round_trips_through_its_code() {
     check(Plan::ALL, Plan::code, Plan::from_code);
     check(MemoryKind::ALL, MemoryKind::code, MemoryKind::from_code);
     check(NudgeKind::ALL, NudgeKind::code, NudgeKind::from_code);
-    check(EnergyAnswer::ALL, EnergyAnswer::code, EnergyAnswer::from_code);
-    check(CuddleAnswer::ALL, CuddleAnswer::code, CuddleAnswer::from_code);
+    check(
+        EnergyAnswer::ALL,
+        EnergyAnswer::code,
+        EnergyAnswer::from_code,
+    );
+    check(
+        CuddleAnswer::ALL,
+        CuddleAnswer::code,
+        CuddleAnswer::from_code,
+    );
 }
 
 #[test]
@@ -96,5 +104,8 @@ fn local_day_follows_the_device_offset() {
 fn seconds_since_never_goes_negative() {
     assert_eq!(Timestamp(10).seconds_since(Timestamp(20)), 0);
     assert_eq!(Timestamp(20).seconds_since(Timestamp(10)), 10);
-    assert_eq!(Timestamp(i64::MAX).seconds_since(Timestamp(i64::MIN)), u64::MAX);
+    assert_eq!(
+        Timestamp(i64::MAX).seconds_since(Timestamp(i64::MIN)),
+        u64::MAX
+    );
 }

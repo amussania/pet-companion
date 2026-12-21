@@ -51,7 +51,7 @@ Count: 28 rows. (44 minus the 16 post-launch rows below.)
 | --- | --- | --- | --- | --- | --- |
 | X-01 | Age gate and verified parental consent before any account exists | rule 11 | M2 | TODO | |
 | X-02 | Export all memories, delete account, rest/pause from settings in two taps | rule 10 | M2, M4 | TODO | |
-| X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | TODO | |
+| X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | BUILT | core/crates/rules/src/copy_guard.rs (called from core/crates/ffi/build.rs, so a banned line fails every app build); core/crates/rules/tests/copy_guard.rs; core/crates/rules/tests/gate_sync.rs |
 | X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | TODO | |
 | X-05 | One entitlement record from Play, StoreKit 2, Razorpay; lapse goes to basics | rule 9 | M8 | TODO | |
 | X-06 | Switch Home to Forever keeps everything, softens tone, asks first | rules 7, 8 | M9 | TODO | |

@@ -1,0 +1,34 @@
+# Words that must never appear as a token in a pet state, mood or behaviour name (rules 1 and 7).
+# Names are split into lower-case tokens on "_" and on case changes before matching.
+# Must stay a superset of FORBIDDEN_STATES in tools/qc-gate.js (checked by tests/gate_sync.rs).
+# Kept in a .txt file because the gate flags these words as Rust identifiers and literals.
+sick
+ill
+illness
+injured
+injury
+hurt
+pain
+starving
+starved
+starve
+hungry
+thin
+weak
+dying
+dead
+death
+died
+runaway
+gone
+lost
+missing
+crying
+cry
+tears
+scared
+afraid
+fear
+terrified
+sad
+lonely

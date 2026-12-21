@@ -1,0 +1,43 @@
+# Banned copy phrases (CLAUDE.md section 2, rules 3, 6, 7 and 16; QC brief section 3).
+# One phrase per line, lower case. Lines starting with # are comments.
+# Matched case-insensitively, word-bounded, in every file and every language under docs/copy/.
+# Must stay a superset of BANNED in tools/qc-gate.js (checked by core/crates/rules/tests/gate_sync.rs).
+# This list lives in a .txt file, not in Rust string literals, because the deterministic gate
+# scans Rust string literals for these exact phrases.
+misses you
+missing you
+i miss
+crying
+cries
+sad because
+lonely
+abandoned
+left alone
+don't leave
+do not leave
+starving
+starved
+sick
+hurt
+in pain
+dying
+died
+dead
+gone forever
+come back
+comes back to you
+waiting for you
+where are you
+your streak
+streak lost
+you broke
+nobody fed
+no one fed
+hasn't been fed
+hasn't eaten
+nobody has fed
+no one has fed
+nobody has
+no one has
+still waiting for you
+still waiting to be fed

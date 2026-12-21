@@ -1,0 +1,21 @@
+[package]
+name = "pet-rules"
+description = "CLAUDE.md section 2 hard rules as checkable code, plus the build-time copy guard."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+name = "rules"
+
+[dependencies]
+pet-model = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

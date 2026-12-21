@@ -1,17 +1,28 @@
 //! Build script for pet-ffi.
 //!
-//! Reads the M0 "hello pet" line from docs/copy/strings.en.json and writes it to
+//! First runs the copy guard (X-03) over every file and language in docs/copy/: a banned
+//! phrase, an unreadable file or bad JSON fails the build of every app that links this crate.
+//!
+//! Then reads the M0 "hello pet" line from docs/copy/strings.en.json and writes it to
 //! OUT_DIR/copy.rs as a constant. All user-facing text lives in docs/copy/ (CLAUDE.md
 //! section 6), so the Rust source never holds the line itself. A missing key fails the
 //! build, which means the apps can never ship an empty or placeholder line.
 
 use std::{env, error::Error, fs, path::PathBuf};
 
+const COPY_DIR: &str = "../../../docs/copy";
 const COPY_FILE: &str = "../../../docs/copy/strings.en.json";
 const HELLO_KEY: &str = "dev.hello_pet";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
+
+    // X-03: cargo re-runs this script when any file under the directory changes.
+    let copy_dir = manifest_dir.join(COPY_DIR);
+    println!("cargo:rerun-if-changed={}", copy_dir.display());
+    // Display, not Debug, so the failing file, key and phrase read plainly in the build output.
+    rules::copy_guard::check_dir(&copy_dir).map_err(|e| e.to_string())?;
+
     let copy_path = manifest_dir.join(COPY_FILE);
     println!("cargo:rerun-if-changed={}", copy_path.display());
 
