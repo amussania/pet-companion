@@ -154,6 +154,44 @@ fn post_dinner_zoomies_answer_gives_zoomies_after_dinner_food() {
 }
 
 #[test]
+fn dinner_window_is_1930_to_2230_local() {
+    // AV, 2026-12-21: 19:30 inclusive to 22:30 exclusive, device local time.
+    let inside = [19 * 60 + 30, 22 * 60 + 29];
+    let outside = [19 * 60 + 29, 22 * 60 + 30];
+    for m in inside {
+        assert!(
+            pet_brain::in_dinner_window(LocalMinute::new(m)),
+            "{m} is inside"
+        );
+    }
+    for m in outside {
+        assert!(
+            !pet_brain::in_dinner_window(LocalMinute::new(m)),
+            "{m} is outside"
+        );
+    }
+    let a = QuizAnswers {
+        post_dinner_zoomies: Some(true),
+        ..Default::default()
+    };
+    let feed = Event::Interaction(Interaction::Feed);
+    for m in inside {
+        assert_eq!(
+            brain_for(a, Mode::Home, 1).step(input(10, feed, m)),
+            Behaviour::Zoomies,
+            "food at minute {m} gives zoomies"
+        );
+    }
+    for m in outside {
+        assert_eq!(
+            brain_for(a, Mode::Home, 1).step(input(10, feed, m)),
+            Behaviour::HappyWiggle,
+            "food at minute {m} is a happy wiggle"
+        );
+    }
+}
+
+#[test]
 fn pressure_cooker_answer_is_only_a_comic_dash_at_home() {
     // Covered in full in rule7_forever_props.rs; here: the trait is set and never startles Forever.
     let a = QuizAnswers {

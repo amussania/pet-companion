@@ -108,3 +108,11 @@ Rules enforced: 1, 7; X-04
 Tests: core/crates/pet-brain/tests/rule1_neglect_props.rs (3 property tests at 512 cases, PersonReturned now among the events and the greeting inputs, plus 3 unit tests including returning_after_a_long_absence_is_a_happy_greeting_without_any_touch, passing), core/crates/pet-brain/tests/rule7_forever_props.rs (exhaustive test now 7 events, passing); cargo test --workspace 76 tests passing
 Open questions: three new dated lines in docs/OPEN_QUESTIONS.md (see Purpose). QC-NOTE: not yet built in M1 and named so Hermes does not look for them: notification caps, quiet hours, bedtime and do-not-disturb (M4/M5); the store is not linked into pet-ffi; nothing calls Store::record_interaction from a brain interaction yet (the shells wire that in M4); the store keeps no last-interaction time, so a brain rebuilt after a restart starts happy (decided with M4 lifecycle work).
 Ready for QC: yes
+
+## 2026-12-21 15:20 IST · M1 · core/crates/pet-brain (dinner window)
+Files: core/crates/pet-brain/src/tuning.rs (changed), core/crates/pet-brain/tests/quiz_mapping.rs (changed)
+Purpose: F-02 post-dinner zoomies: AV's answer (2026-12-21, docs/OPEN_QUESTIONS.md) moves the dinner window from 19:00 to 22:00 local to 19:30 to 22:30 local, because many Indian homes eat late. DINNER_START_MINUTE = 19 * 60 + 30 (inclusive), DINNER_END_MINUTE = 22 * 60 + 30 (exclusive). The QC-NOTE in tuning.rs is replaced by the decision; these are defaults, and users will be able to change the window in settings in M4. No other code changed: select::in_dinner_window already reads the two constants. Ledger: F-02 stays PASS, no status change.
+Rules enforced: none new (F-02 tuning; rule 1 and 7 behaviour unchanged)
+Tests: core/crates/pet-brain/tests/quiz_mapping.rs dinner_window_is_1930_to_2230_local (new: 19:29 and 22:30 outside, 19:30 and 22:29 inside, checked on in_dinner_window and on food giving zoomies versus happy_wiggle; fails against the old window), 12 tests in the file passing; cargo test --workspace 77 tests passing; node tools/qc-gate.js . --tests "cargo test --workspace" PASS
+Open questions: none. The settings control for the window is an M4 row and is not started. No new copy.
+Ready for QC: yes
