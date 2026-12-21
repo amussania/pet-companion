@@ -15,7 +15,7 @@ If a feature is not a row here, it was not supposed to be built.
 | ID | Feature | Ver | Plan | Milestone | Care | Status | Evidence (test / file / QC entry) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-01 | The first meeting (reveal, shareable clip; Forever: press play, never autoplay) | v1.0 | Free | M4, M7 | care | TODO | |
-| F-02 | Quirk quiz maps answers to traits and behaviour | v1.0 | ₹49 | M1, M4 | | BUILT | M1 model and mapping: core/crates/pet-model/src/quiz.rs, core/crates/pet-brain/src/quiz.rs; core/crates/pet-brain/tests/quiz_mapping.rs. Quiz screens are M4 |
+| F-02 | Quirk quiz maps answers to traits and behaviour | v1.0 | ₹49 | M1, M4 | | PASS | M1 model and mapping: core/crates/pet-model/src/quiz.rs, core/crates/pet-brain/src/quiz.rs; core/crates/pet-brain/tests/quiz_mapping.rs. Quiz screens are M4; docs/QC_LOG.md 2026-12-21 14:10 IST; CI run 50762409268 green (windows, android, ios) |
 | F-03 | Coat from a photo, "does this look like Bruno?" tweak step | v1.0 | ₹49 | M3 | care | TODO | |
 | F-04 | Artist likeness check: opt-in paid job, artist queue, internal review page | v1.0 | One-time | M3, M8 | care | TODO | |
 | F-05 | Answers to its name (tap on phones, voice on Windows) | v1.0 | ₹49 | M4, M6, M7 | | TODO | |
@@ -30,7 +30,7 @@ If a feature is not a row here, it was not supposed to be built.
 | F-16 | Sleep with you (bedtime, snores, respects do not disturb) | v1.0 | ₹49 | M4 | | TODO | |
 | F-17 | Fetch and play (ball; cursor chase on Windows) | v1.0 | ₹49 | M4, M6 | | TODO | |
 | F-18 | Little surprises (zoomies, stolen icon, odd naps; none frightening in Forever) | v1.0 | ₹49 | M4 | | TODO | |
-| F-19 | Days together (monotonic counter, never resets) | v1.0 | ₹49 | M1, M9 | | BUILT | M1 counter and storage: core/crates/store/src/days.rs, core/crates/store/migrations/0001_initial.sql, core/crates/pet-model/src/days.rs; core/crates/store/tests/days_together_props.rs; core/crates/rules/tests/rule2_days_together.rs; core/crates/pet-model/tests/days_together_props.rs. Display is M9 |
+| F-19 | Days together (monotonic counter, never resets) | v1.0 | ₹49 | M1, M9 | | PASS | M1 counter and storage: core/crates/store/src/days.rs, core/crates/store/migrations/0001_initial.sql, core/crates/pet-model/src/days.rs; core/crates/store/tests/days_together_props.rs; core/crates/rules/tests/rule2_days_together.rs; core/crates/pet-model/tests/days_together_props.rs. Display is M9; docs/QC_LOG.md 2026-12-21 14:10 IST; CI run 50762409268 green (windows, android, ios) |
 | F-20 | Pet reminders (stretch, water, bedtime; max 2 a day, quiet hours) | v1.0 | ₹49 | M4 | | TODO | |
 | F-21 | Celebrates you (happy spin after a nudge) | v1.0 | ₹49 | M4 | | TODO | |
 | F-23 | Family nudges (note carried by the pet; receiver controls) | v1.0 | ₹99 | M5 | | TODO | |
@@ -51,8 +51,8 @@ Count: 28 rows. (44 minus the 16 post-launch rows below.)
 | --- | --- | --- | --- | --- | --- |
 | X-01 | Age gate and verified parental consent before any account exists | rule 11 | M2 | TODO | |
 | X-02 | Export all memories, delete account, rest/pause from settings in two taps | rule 10 | M2, M4 | TODO | |
-| X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | BUILT | core/crates/rules/src/copy_guard.rs (called from core/crates/ffi/build.rs, so a banned line fails every app build); core/crates/rules/tests/copy_guard.rs; core/crates/rules/tests/gate_sync.rs |
-| X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | BUILT | core/crates/pet-model/src/mode.rs (no Default); core/crates/rules/src/forever.rs (choke point); core/crates/pet-model/tests/model.rs; core/crates/rules/tests/rule7_forever.rs; core/crates/pet-brain/tests/rule7_forever_props.rs |
+| X-03 | Copy guard scans every string file and language at build time | rules 3, 6, 7 | M1 | PASS | core/crates/rules/src/copy_guard.rs (called from core/crates/ffi/build.rs, so a banned line fails every app build); core/crates/rules/tests/copy_guard.rs; core/crates/rules/tests/gate_sync.rs; docs/QC_LOG.md 2026-12-21 14:10 IST; CI run 50762409268 green (windows, android, ios) |
+| X-04 | Home / Forever mode is explicit and every behaviour respects it | rules 7, 8 | M1 | PASS | core/crates/pet-model/src/mode.rs (no Default); core/crates/rules/src/forever.rs (choke point); core/crates/pet-model/tests/model.rs; core/crates/rules/tests/rule7_forever.rs; core/crates/pet-brain/tests/rule7_forever_props.rs; docs/QC_LOG.md 2026-12-21 14:10 IST; CI run 50762409268 green (windows, android, ios) |
 | X-05 | One entitlement record from Play, StoreKit 2, Razorpay; lapse goes to basics | rule 9 | M8 | TODO | |
 | X-06 | Switch Home to Forever keeps everything, softens tone, asks first | rules 7, 8 | M9 | TODO | |
 | X-07 | Deterministic QC gate runs on every change (tools/qc-gate.js) | QC brief | M0 | DONE | tools/qc-gate.js, .github/workflows/qc-gate.yml |
