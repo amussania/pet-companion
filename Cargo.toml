@@ -17,6 +17,16 @@ version = "0.1.0"
 [workspace.dependencies]
 # UniFFI is the FFI layer named in CLAUDE.md section 4. Licence MPL-2.0 (not GPL/AGPL).
 uniffi = "0.33"
+# M1 core crates. Licences checked 2026-12-21: thiserror MIT/Apache-2.0, serde_json MIT/Apache-2.0,
+# rusqlite MIT (bundled SQLite is public domain), proptest MIT/Apache-2.0 (dev only).
+thiserror = "2"
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+proptest = "1"
+pet-model = { path = "core/crates/pet-model" }
+rules = { path = "core/crates/rules", package = "pet-rules" }
+pet-brain = { path = "core/crates/pet-brain" }
+pet-store = { path = "core/crates/store" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
