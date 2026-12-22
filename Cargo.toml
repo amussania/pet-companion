@@ -53,6 +53,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 pet-db = { path = "backend/crates/db" }
 pet-accounts = { path = "backend/crates/accounts" }
+pet-studio = { path = "backend/crates/pet-studio" }
+# M3: HTTP client for the Gemini art generator adapter (pet-studio gemini/client.rs), the only
+# external API the backend calls. rustls with the ring provider and the OS root store (the same
+# TLS stack sqlx uses); no native-tls, no aws-lc-rs build. Licence MIT/Apache-2.0.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
