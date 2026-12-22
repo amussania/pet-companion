@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from docs/copy/strings.en.json by tools/gen-android-strings.js. Do not edit. -->
+<resources>
+    <string name="pet_first_meeting_home" formatted="false">{pet_name} stretches, looks up and thumps a happy hello.</string>
+    <string name="pet_first_meeting_forever" formatted="false">{pet_name} stretches slowly and settles close, warm and calm.</string>
+    <string name="pet_sunny_spot" formatted="false">Biscuit found a sunny spot by the window.</string>
+    <string name="settings_rest" formatted="false">Let the pet rest</string>
+    <string name="settings_pause" formatted="false">Pause visits</string>
+    <string name="settings_export" formatted="false">Export memories</string>
+    <string name="settings_delete" formatted="false">Delete account</string>
+    <string name="account_deleted" formatted="false">Your account and everything in it have been permanently deleted. This can\'t be undone.</string>
+    <string name="error_invalid_request" formatted="false">Something in that request wasn\'t quite right. Please check it and try again.</string>
+    <string name="error_not_found" formatted="false">We couldn\'t find that.</string>
+    <string name="error_unauthorized" formatted="false">Please sign in again.</string>
+    <string name="error_consent_required" formatted="false">Because you\'re under 18, a parent or guardian needs to give their consent before we can create your account.</string>
+    <string name="error_minor_signups_closed" formatted="false">Sign-up for people under 18 isn\'t open yet.</string>
+    <string name="error_consent_invalid" formatted="false">We couldn\'t confirm a parent\'s consent for this sign-up yet. Please ask them to finish the steps in the email we sent.</string>
+    <string name="error_consent_request_invalid" formatted="false">This consent link has expired or was already used. Please ask for a new one.</string>
+    <string name="error_parent_not_verified" formatted="false">We couldn\'t verify the parent or guardian. Please try the check again.</string>
+    <string name="error_email_taken" formatted="false">An account with this email already exists. Try signing in instead.</string>
+    <string name="error_login_failed" formatted="false">That email and password don\'t match an account.</string>
+    <string name="error_password_mismatch" formatted="false">That password isn\'t right. Nothing has been changed.</string>
+    <string name="error_locked" formatted="false">Too many tries in a row. Please wait a few minutes and try again.</string>
+    <string name="error_too_many_consent_requests" formatted="false">We\'ve already sent a few consent emails to this address. Please use one of those, or try again later.</string>
+    <string name="error_unavailable" formatted="false">This isn\'t available right now. Please try again later.</string>
+    <string name="error_server" formatted="false">Something went wrong on our side. Please try again.</string>
+    <string name="studio_photos_privacy_home" formatted="false">Your photos stay private and are used only to paint {pet_name}. The painting is made by an AI art service. If you ask for an artist likeness check, one of our artists also sees the photos and painting for that check, and nothing else from your account. Photos are never made public, and you can delete them at any time.</string>
+    <string name="studio_photos_privacy_forever" formatted="false">These photos stay private and are kept with care. They are used only to paint {pet_name}, and the painting is made by an AI art service. If you ask for an artist likeness check, one of our artists also sees the photos and painting for that check, and nothing else from your account. They are never made public, and you can delete them whenever you choose.</string>
+    <string name="studio_painting_started_home" formatted="false">We\'re painting {pet_name} now. Carry on with anything else; we\'ll show you when it\'s ready.</string>
+    <string name="studio_painting_started_forever" formatted="false">We\'re painting {pet_name} now, gently and with care. You can step away; the painting will be here when it\'s ready.</string>
+    <string name="studio_painting_in_progress_home" formatted="false">Still painting {pet_name}.</string>
+    <string name="studio_painting_in_progress_forever" formatted="false">{pet_name}\'s painting is still on its way.</string>
+    <string name="studio_painting_failed_home" formatted="false">The painting didn\'t work this time. Your photo is safe, and you can try again.</string>
+    <string name="studio_painting_failed_forever" formatted="false">The painting didn\'t come out this time. Your photo is safe, and you can try again whenever you\'re ready.</string>
+    <string name="studio_tweak_question_home" formatted="false">Does this look like {pet_name}?</string>
+    <string name="studio_tweak_question_forever" formatted="false">Does this look like {pet_name}? Take all the time you need.</string>
+    <string name="studio_tweak_fixes_home" formatted="false">If anything is off, like the coat, eyes, markings or ears, tell us and we\'ll fix it. Small fixes are always available.</string>
+    <string name="studio_tweak_fixes_forever" formatted="false">If anything isn\'t quite right, like the coat, eyes, markings or ears, tell us and we\'ll fix it. Small fixes are always available, as many times as you like.</string>
+    <string name="studio_tweak_saved_home" formatted="false">Saved. These fixes are used whenever {pet_name} is drawn.</string>
+    <string name="studio_tweak_saved_forever" formatted="false">Saved, with care. These fixes are used whenever {pet_name} is drawn.</string>
+    <string name="studio_tweak_looks_right_home" formatted="false">Lovely. {pet_name}\'s painting is saved.</string>
+    <string name="studio_tweak_looks_right_forever" formatted="false">{pet_name}\'s painting is saved, just as you chose.</string>
+    <string name="studio_tweak_repainting_home" formatted="false">Painting {pet_name} again with your changes.</string>
+    <string name="studio_tweak_repainting_forever" formatted="false">Painting {pet_name} again, gently, with your changes.</string>
+    <string name="error_photo_too_large" formatted="false">That photo is too large. Please choose a smaller one.</string>
+    <string name="error_photo_type" formatted="false">Please choose a JPEG, PNG or WebP photo.</string>
+    <string name="error_too_many_photos" formatted="false">This pet already has as many photos as we keep. Delete one to add another.</string>
+    <string name="error_first_painting_made" formatted="false">This pet already has its first painting. You can fix anything about it from the painting screen.</string>
+    <string name="error_pet_paintings_limit" formatted="false">This account has painted as many pets as it can for now.</string>
+    <string name="error_tweak_repaints_used" formatted="false">The repaints included with this painting have been used. You can still fix the coat, eyes, markings and ears at any time.</string>
+    <string name="error_repaint_limit" formatted="false">You\'ve used the repaints available for now. You can still fix the coat, eyes, markings and ears at any time.</string>
+    <string name="error_painting_not_ready" formatted="false">This painting isn\'t finished yet.</string>
+    <string name="error_already_answered" formatted="false">A new painting is already on its way for this one. You can fix anything from the new painting.</string>
+    <string name="error_cannot_retry" formatted="false">This painting can\'t be tried again right now.</string>
+    <string name="error_likeness_already_requested" formatted="false">A likeness check for this painting has already been requested.</string>
+    <string name="error_likeness_not_unlocked" formatted="false">The artist likeness check isn\'t available for this painting yet.</string>
+    <string name="error_photo_deleted" formatted="false">The photo for this painting was deleted, so it can\'t be painted again. Small fixes are still available.</string>
+    <string name="pet_does_idle_sit_home" formatted="false">{pet_name} sits and looks around.</string>
+    <string name="pet_does_idle_sit_forever" formatted="false">{pet_name} sits quietly nearby.</string>
+    <string name="pet_does_wander_home" formatted="false">{pet_name} potters about.</string>
+    <string name="pet_does_wander_forever" formatted="false">{pet_name} wanders along, in no hurry.</string>
+    <string name="pet_does_stretch_home" formatted="false">{pet_name} has a big stretch.</string>
+    <string name="pet_does_stretch_forever" formatted="false">{pet_name} has a long, slow stretch.</string>
+    <string name="pet_does_yawn_home" formatted="false">{pet_name} yawns.</string>
+    <string name="pet_does_yawn_forever" formatted="false">{pet_name} gives a soft yawn.</string>
+    <string name="pet_does_nap_home" formatted="false">{pet_name} is having a nap.</string>
+    <string name="pet_does_nap_forever" formatted="false">{pet_name} naps peacefully.</string>
+    <string name="pet_does_nap_in_favourite_spot_home" formatted="false">{pet_name} naps in a favourite spot.</string>
+    <string name="pet_does_nap_in_favourite_spot_forever" formatted="false">{pet_name} naps in that favourite spot.</string>
+    <string name="pet_does_wag_home" formatted="false">{pet_name} wags.</string>
+    <string name="pet_does_wag_forever" formatted="false">{pet_name} wags gently.</string>
+    <string name="pet_does_happy_wiggle_home" formatted="false">{pet_name} does a happy wiggle.</string>
+    <string name="pet_does_happy_wiggle_forever" formatted="false">{pet_name} gives a glad little wiggle.</string>
+    <string name="pet_does_roll_over_home" formatted="false">{pet_name} rolls over for a belly rub.</string>
+    <string name="pet_does_roll_over_forever" formatted="false">{pet_name} rolls over, all comfort.</string>
+    <string name="pet_does_head_tilt_home" formatted="false">{pet_name} tilts that head.</string>
+    <string name="pet_does_head_tilt_forever" formatted="false">{pet_name} tilts that head, just so.</string>
+    <string name="pet_does_ear_perk_home" formatted="false">{pet_name} perks up both ears.</string>
+    <string name="pet_does_ear_perk_forever" formatted="false">{pet_name} perks up, listening.</string>
+    <string name="pet_does_play_with_toy_home" formatted="false">{pet_name} plays with a favourite toy.</string>
+    <string name="pet_does_play_with_toy_forever" formatted="false">{pet_name} plays with that favourite toy.</string>
+    <string name="pet_does_zoomies_home" formatted="false">{pet_name} has the zoomies!</string>
+    <string name="pet_does_zoomies_forever" formatted="false">{pet_name} does a few glad laps.</string>
+    <string name="pet_does_comic_huff_home" formatted="false">{pet_name} huffs and turns around. Five taps is plenty.</string>
+    <string name="pet_does_comic_huff_forever" formatted="false">{pet_name} gives a comic little huff and turns around.</string>
+    <string name="pet_does_sulky_turn_away_home" formatted="false">{pet_name} is making a point. A treat usually settles it.</string>
+    <string name="pet_does_whistle_dash_home" formatted="false">{pet_name} heard the cooker whistle and is off!</string>
+    <string name="pet_does_sit_by_bowl_home" formatted="false">{pet_name} is sitting by the bowl. A biscuit, perhaps?</string>
+    <string name="pet_does_sit_by_bowl_forever" formatted="false">{pet_name} is sitting by the bowl. A treat is welcome any time.</string>
+    <string name="pet_does_eat_happily_home" formatted="false">{pet_name} eats every crumb.</string>
+    <string name="pet_does_eat_happily_forever" formatted="false">{pet_name} enjoys every bite.</string>
+    <string name="pet_does_purr_home" formatted="false">{pet_name} purrs.</string>
+    <string name="pet_does_purr_forever" formatted="false">{pet_name} purrs, low and warm.</string>
+    <string name="pet_does_sleep_curled_home" formatted="false">{pet_name} is curled up, snoring softly.</string>
+    <string name="pet_does_sleep_curled_forever" formatted="false">{pet_name} is curled up, sleeping softly.</string>
+    <string name="pet_does_morning_hello_home" formatted="false">{pet_name} stretches, yawns and says good morning with a wag.</string>
+    <string name="pet_does_morning_hello_forever" formatted="false">{pet_name} stretches, yawns and greets the morning.</string>
+    <string name="pet_does_happy_spin_home" formatted="false">{pet_name} does a happy spin for you.</string>
+    <string name="pet_does_happy_spin_forever" formatted="false">{pet_name} does a glad little turn for you.</string>
+    <string name="pet_does_held_up_home" formatted="false">{pet_name} is up in the air, looking around.</string>
+    <string name="pet_does_held_up_forever" formatted="false">{pet_name} is held close.</string>
+    <string name="pet_does_shake_off_home" formatted="false">{pet_name} lands, shakes it off and starts exploring.</string>
+    <string name="pet_does_soft_landing_forever" formatted="false">{pet_name} floats down and settles softly.</string>
+    <string name="pet_does_chase_ball_home" formatted="false">{pet_name} races after the ball.</string>
+    <string name="pet_does_chase_ball_forever" formatted="false">{pet_name} trots after the ball.</string>
+    <string name="pet_does_bring_ball_home" formatted="false">{pet_name} trots over with the ball.</string>
+    <string name="pet_does_bring_ball_forever" formatted="false">{pet_name} carries the ball over.</string>
+    <string name="pet_does_odd_nap_home" formatted="false">{pet_name} fell asleep somewhere very odd.</string>
+    <string name="pet_does_odd_nap_forever" formatted="false">{pet_name} found an unusual place for a nap.</string>
+    <string name="pet_does_borrow_icon_home" formatted="false">{pet_name} has borrowed something. It will be returned.</string>
+    <string name="pet_does_borrow_icon_forever" formatted="false">{pet_name} has borrowed something, and puts it right back.</string>
+    <string name="pet_does_soft_landing_home" formatted="false">{pet_name} lands softly.</string>
+    <string name="notification_pet_title_home" formatted="false">{pet_name} brought a reminder</string>
+    <string name="notification_pet_title_forever" formatted="false">{pet_name} brought a reminder</string>
+    <string name="notification_pet_water_home" formatted="false">{pet_name} trotted over with a thought: a glass of water would be nice.</string>
+    <string name="notification_pet_water_forever" formatted="false">{pet_name} settles beside you with a thought: a glass of water would be nice.</string>
+    <string name="notification_pet_stretch_home" formatted="false">{pet_name} is having a big stretch. Good time for you to have one too.</string>
+    <string name="notification_pet_stretch_forever" formatted="false">{pet_name} is having a slow stretch. A gentle one might feel good for you too.</string>
+    <string name="notification_pet_bedtime_home" formatted="false">{pet_name} is yawning. It might be time to wind down.</string>
+    <string name="notification_pet_bedtime_forever" formatted="false">{pet_name} is curling up for the night. A good time to wind down, if you like.</string>
+    <string name="notification_pet_done" formatted="false">Done</string>
+    <string name="notification_channel_overlay" formatted="false">Pet on screen</string>
+    <string name="notification_channel_reminders" formatted="false">Pet reminders</string>
+    <string name="notification_overlay_title_home" formatted="false">{pet_name} is out and about</string>
+    <string name="notification_overlay_title_forever" formatted="false">{pet_name} is close by</string>
+    <string name="notification_overlay_text" formatted="false">Tap to open the app. You can send your pet home at any time.</string>
+    <string name="notification_overlay_hide" formatted="false">Send home</string>
+    <string name="quiz_energy_home" formatted="false">How much energy does {pet_name} have?</string>
+    <string name="quiz_energy_forever" formatted="false">How much energy did {pet_name} have?</string>
+    <string name="quiz_energy_couch" formatted="false">Happiest on the couch</string>
+    <string name="quiz_energy_balanced" formatted="false">Some play, some naps</string>
+    <string name="quiz_energy_bouncy" formatted="false">Never stops</string>
+    <string name="quiz_cuddles_home" formatted="false">How cuddly is {pet_name}?</string>
+    <string name="quiz_cuddles_forever" formatted="false">How cuddly was {pet_name}?</string>
+    <string name="quiz_cuddles_independent" formatted="false">Likes some space</string>
+    <string name="quiz_cuddles_some_cuddles" formatted="false">Cuddles on certain terms</string>
+    <string name="quiz_cuddles_velcro" formatted="false">Follows you everywhere</string>
+    <string name="quiz_sleeping_spot_home" formatted="false">Where does {pet_name} like to sleep?</string>
+    <string name="quiz_sleeping_spot_forever" formatted="false">Where did {pet_name} like to sleep?</string>
+    <string name="quiz_sleeping_spot_bed" formatted="false">A bed of their own</string>
+    <string name="quiz_sleeping_spot_sofa" formatted="false">The sofa</string>
+    <string name="quiz_sleeping_spot_sunny_window" formatted="false">A sunny window</string>
+    <string name="quiz_sleeping_spot_lap" formatted="false">Someone\'s lap</string>
+    <string name="quiz_sleeping_spot_under_table" formatted="false">Under the table</string>
+    <string name="quiz_sleeping_spot_anywhere" formatted="false">Anywhere at all</string>
+    <string name="quiz_favourite_toy_home" formatted="false">What is {pet_name}\'s favourite toy?</string>
+    <string name="quiz_favourite_toy_forever" formatted="false">What was {pet_name}\'s favourite toy?</string>
+    <string name="quiz_favourite_toy_ball" formatted="false">A ball</string>
+    <string name="quiz_favourite_toy_rope" formatted="false">A rope</string>
+    <string name="quiz_favourite_toy_squeaky_toy" formatted="false">A squeaky toy</string>
+    <string name="quiz_favourite_toy_sock" formatted="false">A sock from the laundry</string>
+    <string name="quiz_favourite_toy_cardboard_box" formatted="false">A cardboard box</string>
+    <string name="quiz_favourite_toy_none" formatted="false">No favourite</string>
+    <string name="quiz_head_tilt_home" formatted="false">Does {pet_name} do a head tilt when you call?</string>
+    <string name="quiz_head_tilt_forever" formatted="false">Did {pet_name} do a head tilt when you called?</string>
+    <string name="quiz_head_tilt_yes" formatted="false">Yes, every time</string>
+    <string name="quiz_head_tilt_no" formatted="false">Not really</string>
+    <string name="quiz_pressure_cooker_whistle_home" formatted="false">Does {pet_name} react to the pressure cooker whistle?</string>
+    <string name="quiz_pressure_cooker_whistle_forever" formatted="false">Did {pet_name} react to the pressure cooker whistle?</string>
+    <string name="quiz_pressure_cooker_whistle_yes" formatted="false">Oh yes</string>
+    <string name="quiz_pressure_cooker_whistle_no" formatted="false">Not at all</string>
+    <string name="quiz_post_dinner_zoomies_home" formatted="false">Does {pet_name} get the zoomies after dinner?</string>
+    <string name="quiz_post_dinner_zoomies_forever" formatted="false">Did {pet_name} get the zoomies after dinner?</string>
+    <string name="quiz_post_dinner_zoomies_yes" formatted="false">Like clockwork</string>
+    <string name="quiz_post_dinner_zoomies_no" formatted="false">No, that is nap time</string>
+    <string name="treat_biscuit" formatted="false">Biscuit</string>
+    <string name="treat_curd_rice" formatted="false">Curd rice</string>
+    <string name="app_name" formatted="false">Pet companion</string>
+    <string name="app_common_continue" formatted="false">Continue</string>
+    <string name="app_common_back" formatted="false">Back</string>
+    <string name="app_common_skip" formatted="false">Skip</string>
+    <string name="app_common_try_again" formatted="false">Try again</string>
+    <string name="app_common_not_now" formatted="false">Not now</string>
+    <string name="app_common_working" formatted="false">One moment.</string>
+    <string name="app_common_close" formatted="false">Close</string>
+    <string name="app_welcome_title" formatted="false">Bring your pet to your screen</string>
+    <string name="app_welcome_body" formatted="false">A small, painted companion made from a photo of your pet. It naps, plays and keeps you company.</string>
+    <string name="app_welcome_start" formatted="false">Get started</string>
+    <string name="app_welcome_sign_in" formatted="false">I already have an account</string>
+    <string name="app_age_title" formatted="false">When were you born?</string>
+    <string name="app_age_body" formatted="false">We ask first because anyone under 18 needs a parent or guardian to agree. We use your date of birth only to check this, and keep it with your account.</string>
+    <string name="app_age_day" formatted="false">Day</string>
+    <string name="app_age_month" formatted="false">Month</string>
+    <string name="app_age_year" formatted="false">Year</string>
+    <string name="app_age_invalid" formatted="false">Please check the date.</string>
+    <string name="app_minor_closed_title" formatted="false">Not open yet</string>
+    <string name="app_minor_closed_body" formatted="false">Sign-up for people under 18 isn\'t open yet. Nothing you typed has been saved.</string>
+    <string name="app_parent_title" formatted="false">Ask a parent or guardian</string>
+    <string name="app_parent_body" formatted="false">Because you\'re under 18, a parent or guardian needs to agree before we create an account. We\'ll email them the steps, and use their address only for this.</string>
+    <string name="app_parent_email" formatted="false">Parent\'s email</string>
+    <string name="app_parent_send" formatted="false">Send the email</string>
+    <string name="app_parent_sent" formatted="false">We\'ve sent the email. Once your parent has finished the steps, continue here.</string>
+    <string name="app_parent_unavailable" formatted="false">We can\'t check a parent\'s consent yet, so accounts for people under 18 can\'t be made right now. Nothing has been saved.</string>
+    <string name="app_account_title" formatted="false">Create your account</string>
+    <string name="app_account_body" formatted="false">Your account keeps your pet\'s photos and painting safe and lets you export or delete everything. We use your email only to sign you in and to write to you about your account.</string>
+    <string name="app_account_sign_in_title" formatted="false">Welcome</string>
+    <string name="app_account_email" formatted="false">Email</string>
+    <string name="app_account_password" formatted="false">Password</string>
+    <string name="app_account_password_hint" formatted="false">At least 12 characters</string>
+    <string name="app_account_create" formatted="false">Create account</string>
+    <string name="app_account_sign_in" formatted="false">Sign in</string>
+    <string name="app_account_have_one" formatted="false">I already have an account</string>
+    <string name="app_account_need_one" formatted="false">I need an account</string>
+    <string name="app_mode_title" formatted="false">Tell us about your pet</string>
+    <string name="app_mode_body" formatted="false">You can take your time. Either way, everything here is made for your pet.</string>
+    <string name="app_mode_home" formatted="false">My pet is with me</string>
+    <string name="app_mode_home_body" formatted="false">Playful and bouncy, with plenty of mischief.</string>
+    <string name="app_mode_forever" formatted="false">My pet has passed away</string>
+    <string name="app_mode_forever_body" formatted="false">The same pet, gentler. Quiet company, at your pace.</string>
+    <string name="app_name_pet_title_home" formatted="false">What is your pet\'s name?</string>
+    <string name="app_name_pet_title_forever" formatted="false">What is your pet\'s name?</string>
+    <string name="app_name_pet_name" formatted="false">Name</string>
+    <string name="app_species_title" formatted="false">Dog or cat?</string>
+    <string name="app_species_dog" formatted="false">Dog</string>
+    <string name="app_species_cat" formatted="false">Cat</string>
+    <string name="app_size_title" formatted="false">What size?</string>
+    <string name="app_size_small" formatted="false">Small</string>
+    <string name="app_size_medium" formatted="false">Medium</string>
+    <string name="app_size_large" formatted="false">Large</string>
+    <string name="app_quiz_intro_home" formatted="false">A few questions so {pet_name} acts like {pet_name}. Skip any you like.</string>
+    <string name="app_quiz_intro_forever" formatted="false">A few questions so {pet_name} feels like {pet_name}. Skip any you like, and take your time.</string>
+    <string name="app_quiz_progress" formatted="false">Question {current} of {total}</string>
+    <string name="app_photo_title_home" formatted="false">Choose a photo of {pet_name}</string>
+    <string name="app_photo_title_forever" formatted="false">Choose a photo of {pet_name}, whenever you\'re ready</string>
+    <string name="app_photo_pick" formatted="false">Choose a photo</string>
+    <string name="app_photo_later" formatted="false">Do this later</string>
+    <string name="app_photo_offline_home" formatted="false">We couldn\'t start the painting just now. {pet_name} can still move in, and you can add the photo later from settings.</string>
+    <string name="app_photo_offline_forever" formatted="false">We couldn\'t start the painting just now. There\'s no rush: you can add the photo later from settings.</string>
+    <string name="app_photo_unreadable" formatted="false">We couldn\'t open that photo. Please choose another one.</string>
+    <string name="app_painting_check" formatted="false">See if it\'s ready</string>
+    <string name="app_painting_looks_right" formatted="false">Looks right</string>
+    <string name="app_painting_fix" formatted="false">Fix something</string>
+    <string name="app_painting_again" formatted="false">Paint again with these</string>
+    <string name="app_painting_retry" formatted="false">Try the painting again</string>
+    <string name="app_painting_title" formatted="false">The painting</string>
+    <string name="app_tweak_coat_colour" formatted="false">Coat</string>
+    <string name="app_tweak_eye_colour" formatted="false">Eyes</string>
+    <string name="app_tweak_markings" formatted="false">Markings</string>
+    <string name="app_tweak_ears" formatted="false">Ears</string>
+    <string name="app_tweak_body" formatted="false">Size</string>
+    <string name="app_tweak_coat_colour_black" formatted="false">Black</string>
+    <string name="app_tweak_coat_colour_white" formatted="false">White</string>
+    <string name="app_tweak_coat_colour_brown" formatted="false">Brown</string>
+    <string name="app_tweak_coat_colour_golden" formatted="false">Golden</string>
+    <string name="app_tweak_coat_colour_cream" formatted="false">Cream</string>
+    <string name="app_tweak_coat_colour_grey" formatted="false">Grey</string>
+    <string name="app_tweak_coat_colour_ginger" formatted="false">Ginger</string>
+    <string name="app_tweak_coat_colour_tan" formatted="false">Tan</string>
+    <string name="app_tweak_coat_colour_black_and_white" formatted="false">Black and white</string>
+    <string name="app_tweak_coat_colour_tricolour" formatted="false">Three colours</string>
+    <string name="app_tweak_coat_colour_brindle" formatted="false">Brindle</string>
+    <string name="app_tweak_eye_colour_brown" formatted="false">Brown</string>
+    <string name="app_tweak_eye_colour_amber" formatted="false">Amber</string>
+    <string name="app_tweak_eye_colour_hazel" formatted="false">Hazel</string>
+    <string name="app_tweak_eye_colour_green" formatted="false">Green</string>
+    <string name="app_tweak_eye_colour_blue" formatted="false">Blue</string>
+    <string name="app_tweak_eye_colour_two_colours" formatted="false">Two colours</string>
+    <string name="app_tweak_markings_plain" formatted="false">Plain coat</string>
+    <string name="app_tweak_markings_white_chest" formatted="false">White chest</string>
+    <string name="app_tweak_markings_white_paws" formatted="false">White paws</string>
+    <string name="app_tweak_markings_face_mask" formatted="false">Darker face</string>
+    <string name="app_tweak_markings_spots" formatted="false">Spots</string>
+    <string name="app_tweak_markings_patches" formatted="false">Patches</string>
+    <string name="app_tweak_markings_stripes" formatted="false">Stripes</string>
+    <string name="app_tweak_markings_more_markings" formatted="false">More markings</string>
+    <string name="app_tweak_markings_fewer_markings" formatted="false">Fewer markings</string>
+    <string name="app_tweak_ears_upright" formatted="false">Standing up</string>
+    <string name="app_tweak_ears_floppy" formatted="false">Floppy</string>
+    <string name="app_tweak_ears_half_folded" formatted="false">Half folded</string>
+    <string name="app_tweak_ears_one_up_one_down" formatted="false">One up, one down</string>
+    <string name="app_tweak_body_small" formatted="false">Small</string>
+    <string name="app_tweak_body_medium" formatted="false">Medium</string>
+    <string name="app_tweak_body_large" formatted="false">Large</string>
+    <string name="app_reveal_title_home" formatted="false">Meet {pet_name}</string>
+    <string name="app_reveal_title_forever" formatted="false">{pet_name} is here</string>
+    <string name="app_reveal_play" formatted="false">Play</string>
+    <string name="app_reveal_forever_body" formatted="false">Press play whenever you\'re ready.</string>
+    <string name="app_reveal_replay" formatted="false">Play again</string>
+    <string name="app_reveal_continue" formatted="false">Continue</string>
+    <string name="app_room_call" formatted="false">Call {pet_name}</string>
+    <string name="app_room_ball" formatted="false">Throw the ball</string>
+    <string name="app_room_pet_hint" formatted="false">Tap or stroke {pet_name}. Press and hold to pick up.</string>
+    <string name="app_room_settings" formatted="false">Settings</string>
+    <string name="app_room_days_one" formatted="false">{count} day together</string>
+    <string name="app_room_days_many" formatted="false">{count} days together</string>
+    <string name="app_room_feed" formatted="false">Treats</string>
+    <string name="app_room_resting" formatted="false">{pet_name} is resting. Nothing changes in the meantime.</string>
+    <string name="app_room_paused" formatted="false">Visits are paused. Everything is just as you left it.</string>
+    <string name="app_room_wake" formatted="false">Wake {pet_name}</string>
+    <string name="app_room_resume" formatted="false">Start visits again</string>
+    <string name="app_room_overlay_offer" formatted="false">Let {pet_name} visit while you use other apps</string>
+    <string name="app_room_painting" formatted="false">See the painting</string>
+    <string name="app_overlay_title" formatted="false">Let {pet_name} out</string>
+    <string name="app_overlay_body" formatted="false">To walk over other apps, Android asks you to allow \"Display over other apps\". The next screen is Android\'s own settings page. We only draw your pet: we can\'t see what is on your screen. Everything else works without this.</string>
+    <string name="app_overlay_open_settings" formatted="false">Open Android settings</string>
+    <string name="app_overlay_on" formatted="false">Pet over other apps</string>
+    <string name="app_overlay_rest_here" formatted="false">Drop here to send home</string>
+    <string name="app_notifications_title" formatted="false">Reminders and the pet\'s notice</string>
+    <string name="app_notifications_body" formatted="false">Android shows a small notice while your pet is on screen. Your pet can also bring up to two gentle reminders a day, never in your quiet hours.</string>
+    <string name="app_notifications_allow" formatted="false">Allow notifications</string>
+    <string name="app_battery_title" formatted="false">Keeping your pet on screen</string>
+    <string name="app_battery_body" formatted="false">Some phones close apps that stay on for a long time. If your pet keeps disappearing, you can open Android\'s battery settings for this app and choose \"Unrestricted\". It may use a little more battery. Your pet works without this too; it may just need you to open the app again.</string>
+    <string name="app_battery_open" formatted="false">Open battery settings</string>
+    <string name="app_settings_title" formatted="false">Settings</string>
+    <string name="app_settings_leaving" formatted="false">Rest and your data</string>
+    <string name="app_settings_day" formatted="false">Your day</string>
+    <string name="app_settings_reminders" formatted="false">Pet reminders (up to two a day)</string>
+    <string name="app_settings_sleep" formatted="false">Sleeps when you do</string>
+    <string name="app_settings_vibration" formatted="false">Soft vibration when petting</string>
+    <string name="app_settings_bedtime" formatted="false">Bedtime</string>
+    <string name="app_settings_wake" formatted="false">Wake time</string>
+    <string name="app_settings_quiet_start" formatted="false">Quiet hours start</string>
+    <string name="app_settings_quiet_end" formatted="false">Quiet hours end</string>
+    <string name="app_settings_dinner_start" formatted="false">Dinner starts</string>
+    <string name="app_settings_dinner_end" formatted="false">Dinner ends</string>
+    <string name="app_settings_photo" formatted="false">Photo and painting</string>
+    <string name="app_settings_sign_out" formatted="false">Sign out</string>
+    <string name="app_away_title" formatted="false">For how long?</string>
+    <string name="app_away_body" formatted="false">Nothing changes while {pet_name} is away: no reminders, and nothing to make up for later.</string>
+    <string name="app_away_day" formatted="false">A day</string>
+    <string name="app_away_week" formatted="false">A week</string>
+    <string name="app_away_open" formatted="false">As long as I need</string>
+    <string name="app_export_saved" formatted="false">Your export is saved.</string>
+    <string name="app_export_phone_only" formatted="false">Saved what is on this phone. We couldn\'t reach your account just now, so photos and account details are not in this file. Please try again later for the full export.</string>
+    <string name="app_export_failed" formatted="false">We couldn\'t save the export. Please try again.</string>
+    <string name="app_delete_title" formatted="false">Delete your account?</string>
+    <string name="app_delete_body" formatted="false">This deletes your account, your pet, every memory, photo and painting, on our side and on this phone. This can\'t be undone. If you only want a break, you can let your pet rest instead, for as long as you like.</string>
+    <string name="app_delete_export_first" formatted="false">Export memories first</string>
+    <string name="app_delete_password" formatted="false">Your password</string>
+    <string name="app_delete_confirm" formatted="false">Delete everything for good</string>
+    <string name="app_delete_keep" formatted="false">Keep everything</string>
+    <string name="app_delete_failed" formatted="false">We couldn\'t reach your account, so nothing has been deleted. Please try again in a little while.</string>
+    <string name="app_delete_phone_left" formatted="false">Your account is deleted, but some files on this phone could not be removed. Please try once more.</string>
+    <string name="app_error_offline" formatted="false">We can\'t connect right now. Please check your connection and try again.</string>
+    <string name="app_error_storage" formatted="false">Something went wrong on this phone. Please try again.</string>
+</resources>

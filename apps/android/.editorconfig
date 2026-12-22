@@ -3,3 +3,5 @@ root = true
 [*.{kt,kts}]
 # Jetpack Compose convention: @Composable functions are PascalCase (e.g. HelloPetScreen).
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Import order: everything, then java, javax and kotlin, then aliases. Named so it never depends on a default.
+ij_kotlin_imports_layout = *,java.**,javax.**,kotlin.**,^

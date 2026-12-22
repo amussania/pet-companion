@@ -6,6 +6,10 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint")
 }
 
+// The backend's address, for example -PpetApiBaseUrl=https://staging.example. Never a key or a
+// secret. Empty until AV picks the host: the app then says it cannot connect, gently.
+val petApiBaseUrl = providers.gradleProperty("petApiBaseUrl").getOrElse("")
+
 android {
     namespace = "app.petcompanion"
     compileSdk = 35
@@ -15,11 +19,13 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.4.0"
+        buildConfigField("String", "API_BASE_URL", "\"$petApiBaseUrl\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -43,10 +49,21 @@ ktlint {
 }
 
 dependencies {
+    // AndroidX, Compose and kotlinx.coroutines are Apache-2.0.
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // JNA loads libpet_ffi.so for the UniFFI Kotlin bindings (Apache-2.0 / LGPL-2.1 dual licence, Apache chosen).
     implementation("net.java.dev.jna:jna:5.15.0@aar")
+
+    // Tests only. JUnit 4 is EPL-1.0 and org.json is public domain; neither ships in the app.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // Android's own org.json is only a stub in JVM tests.
+    testImplementation("org.json:json:20240303")
 }

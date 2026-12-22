@@ -116,6 +116,10 @@ jobs:
           cache-disabled: true
       - name: Test core on Linux
         run: cargo test -p pet-ffi
+      # Every line the app shows comes from docs/copy: this fails if the generated resources are
+      # out of date or the app uses a line that has no copy. Plain Node, no packages.
+      - name: Android strings match docs/copy
+        run: node tools/gen-android-strings.js --check
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --version "${CARGO_NDK_VERSION}" --locked
       # Runner-image variables (ANDROID_NDK_LATEST_HOME, JAVA_HOME_17_X64) are shell env vars,
@@ -129,7 +133,7 @@ jobs:
           cargo run -p pet-ffi --features cli --bin uniffi-bindgen --
           generate target/aarch64-linux-android/release/libpet_ffi.so
           --language kotlin --out-dir apps/android/app/build/generated/uniffi
-      - name: Format, lint and build the Android app
+      - name: Format, lint, test and build the Android app (M4 debug APK, unsigned for release)
         working-directory: apps/android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"

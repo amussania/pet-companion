@@ -4,3 +4,5 @@
 [bindings.kotlin]
 package_name = "app.petcompanion.core"
 cdylib_name = "pet_ffi"
+# The default cleaner calls java.lang.ref.Cleaner, which Android only has from API 33 (minSdk is 26).
+android_cleaner = true
