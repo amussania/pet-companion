@@ -22,6 +22,9 @@ pub enum StoreError {
         /// The newest version this build knows.
         supported: u32,
     },
+    /// The database file could not be removed.
+    #[error("could not remove the database file: {0}")]
+    Erase(std::io::Error),
     /// The pet is not in the store.
     #[error("no pet with id {0:?}")]
     UnknownPet(String),

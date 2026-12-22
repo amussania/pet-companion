@@ -7,8 +7,8 @@
 
 // QC-NOTE: counts days with any interaction, as CLAUDE.md rule 2 says; the 2026-12-18 open
 // question (any interaction or every calendar day since meeting) is still open for AV.
-// QC-NOTE: the schema blocks deleting stored days, so a pet with counted days cannot be deleted
-// row by row. On-device account deletion (X-02, M2) is expected to remove the database file.
+// The schema blocks deleting stored days, so a pet with counted days cannot be deleted row by
+// row. On-device account deletion removes the whole database file instead (`Store::erase`, X-02).
 use crate::error::StoreError;
 use crate::store::Store;
 use pet_model::{DaysTogether, LocalDay, PetId};

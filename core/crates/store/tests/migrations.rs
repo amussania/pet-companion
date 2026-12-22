@@ -30,6 +30,10 @@ fn from_empty_reaches_latest() {
         "pets",
         "interaction_days",
         "memories",
+        "care_states",
+        "looks",
+        "settings",
+        "pet_reminders",
         "interaction_days_never_removed",
         "interaction_days_never_updated",
     ] {

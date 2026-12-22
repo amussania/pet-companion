@@ -1,6 +1,8 @@
 //! Saving and loading pets. The mode is always stored and read back explicitly (X-04).
 
+use crate::care::CareState;
 use crate::error::StoreError;
+use crate::looks::Look;
 use crate::store::Store;
 use pet_model::{Level, Mode, Pet, PetId, SleepSpot, Timestamp, Toy, Traits};
 use rusqlite::{OptionalExtension, params};
@@ -27,6 +29,22 @@ impl Store {
                 pet.created_at().0,
             ],
         )?;
+        Ok(())
+    }
+
+    /// Saves a new pet with its look and care state: all of them or none, so a crash during
+    /// onboarding never leaves half a pet.
+    pub fn insert_new_pet(
+        &self,
+        pet: &Pet,
+        look: &Look,
+        care: &CareState,
+    ) -> Result<(), StoreError> {
+        let tx = self.conn.unchecked_transaction()?;
+        self.insert_pet(pet)?;
+        self.save_look(pet.id(), look)?;
+        self.save_care(pet.id(), care)?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -77,6 +95,22 @@ impl Store {
             Timestamp(at),
         )?;
         Ok(Some(pet))
+    }
+
+    /// The pet on this device that was met first, if there is one.
+    pub fn first_pet(&self) -> Result<Option<Pet>, StoreError> {
+        let id: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT id FROM pets ORDER BY created_at_utc, id LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match id {
+            Some(id) => self.get_pet(&PetId::new(id)?),
+            None => Ok(None),
+        }
     }
 
     /// Whether a pet with this id exists.

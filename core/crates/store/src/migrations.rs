@@ -8,7 +8,10 @@ use crate::error::StoreError;
 use rusqlite::Connection;
 
 /// Every migration, in order. Append only: a shipped migration is never edited or removed.
-pub const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_initial.sql")];
+pub const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_initial.sql"),
+    include_str!("../migrations/0002_care.sql"),
+];
 
 /// The schema version this build migrates to.
 pub fn latest_version() -> u32 {
