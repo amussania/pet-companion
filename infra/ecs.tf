@@ -108,13 +108,18 @@ resource "aws_ecs_task_definition" "api" {
         { name = "LOGIN_LOCKOUT_MINUTES", value = tostring(var.login_lockout_minutes) },
         { name = "PASSWORD_CHECK_CONCURRENCY", value = tostring(var.password_check_concurrency) },
         { name = "PASSWORD_CHECK_WAIT_MS", value = tostring(var.password_check_wait_ms) },
-        # QC-NOTE: not read by the M2 api; the M3 S3 adapter (pet studio) reads it.
+        # QC-NOTE: not read yet; the pet studio's S3 adapter reads it when it lands (M3 ships the
+        # MediaStore trait with a fail-closed production stand-in, no AWS calls).
         { name = "MEDIA_BUCKET", value = aws_s3_bucket.media.bucket },
       ]
 
       # Value injected by ECS at start from Secrets Manager; never in Terraform or the image.
+      # QC-NOTE (M3): pet-api refuses to start without GEMINI_API_KEY. The tasks have no NAT
+      # gateway, so the generator cannot reach Google from staging yet; no job reaches it until
+      # the SQS adapter exists (docs/OPEN_QUESTIONS.md 2026-12-22, egress to the Gemini API).
       secrets = [
         { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn },
+        { name = "GEMINI_API_KEY", valueFrom = aws_secretsmanager_secret.gemini_api_key.arn },
       ]
 
       logConfiguration = {

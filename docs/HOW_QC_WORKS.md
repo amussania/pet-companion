@@ -71,7 +71,7 @@ CI workflow and Hermes running it fresh on a clean checkout.
 
 ## Backend tests need a throwaway Postgres (from M2)
 
-The backend crates (`pet-db`, `pet-accounts`, `pet-api`) use sqlx compile-time checked queries,
+The backend crates (`pet-db`, `pet-accounts`, `pet-studio`, `pet-api`) use sqlx compile-time checked queries,
 so **building** them needs a migrated Postgres, and their tests create one fresh database per
 test on the same server. There is no committed offline query cache (its JSON would trip the
 price check on `$1` placeholders). A test that cannot reach the database fails; nothing is skipped.
@@ -89,7 +89,7 @@ docker rm -f pet-m2-pg                         # when done
 
 The password is a local test value for a container bound to 127.0.0.1, not a secret. CI does the
 same with a Postgres service container (`backend` job in `ci.yml`, and `qc-gate.yml`). The Windows
-CI job cannot run service containers, so it lints and tests the workspace with the three backend
+CI job cannot run service containers, so it lints and tests the workspace with the four backend
 crates excluded; the `backend` job covers them.
 
 ## Gate 2: Hermes review

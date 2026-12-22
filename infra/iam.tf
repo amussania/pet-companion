@@ -67,6 +67,13 @@ data "aws_iam_policy_document" "execution" {
   }
 
   statement {
+    sid       = "ReadGeminiApiKeySecret"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.gemini_api_key.arn]
+  }
+
+  statement {
     sid       = "DecryptSecretsKey"
     effect    = "Allow"
     actions   = ["kms:Decrypt"]
