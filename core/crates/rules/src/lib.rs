@@ -7,13 +7,14 @@
 //!   single choke point every brain output passes through. Also serves X-04.
 //! - `copy_guard`: X-03 (every copy file and language is scanned at build time).
 //!
-//! Notification caps and quiet hours (rule 3) are added with pet reminders in M4.
+//! - `reminders`: rule 3 (at most 2 pet reminders a day, quiet hours, do not disturb, F-20).
 
 pub mod copy_guard;
 pub mod days_together;
 mod error;
 pub mod forever;
 pub mod pet_state;
+pub mod reminders;
 mod word_list;
 
 pub use error::{CopyGuardError, CopyViolation, RuleViolation};

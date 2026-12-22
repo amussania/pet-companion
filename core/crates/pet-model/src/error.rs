@@ -31,4 +31,7 @@ pub enum ModelError {
     /// An identifier was empty or only whitespace.
     #[error("an identifier cannot be empty")]
     EmptyId,
+    /// A body template id held something other than lower-case letters, digits and underscores.
+    #[error("a template id may only hold lower-case letters, digits and underscores")]
+    BadTemplateId,
 }

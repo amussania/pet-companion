@@ -47,6 +47,8 @@ pub const fn shape_behaviour(behaviour: Behaviour, mode: Mode) -> Behaviour {
             Behaviour::WhistleDash => Behaviour::EarPerk,
             // No sulky body language in Forever mode; it just sits quietly.
             Behaviour::SulkyTurnAway => Behaviour::IdleSit,
+            // A drop floats down and settles: never a bump or a tumble (F-10).
+            Behaviour::ShakeOff => Behaviour::SoftLanding,
             Behaviour::IdleSit
             | Behaviour::Wander
             | Behaviour::Stretch
@@ -60,7 +62,19 @@ pub const fn shape_behaviour(behaviour: Behaviour, mode: Mode) -> Behaviour {
             | Behaviour::EarPerk
             | Behaviour::PlayWithToy
             | Behaviour::Zoomies
-            | Behaviour::ComicHuff => behaviour,
+            | Behaviour::ComicHuff
+            | Behaviour::SitByBowl
+            | Behaviour::EatHappily
+            | Behaviour::Purr
+            | Behaviour::SleepCurled
+            | Behaviour::MorningHello
+            | Behaviour::HappySpin
+            | Behaviour::HeldUp
+            | Behaviour::SoftLanding
+            | Behaviour::ChaseBall
+            | Behaviour::BringBall
+            | Behaviour::OddNap
+            | Behaviour::BorrowIcon => behaviour,
         },
     }
 }
@@ -79,4 +93,13 @@ pub const fn shape_mood(mood: Mood, mode: Mode) -> Mood {
 /// Whether `mood` may be held in `mode`.
 pub const fn mood_permitted(mood: Mood, mode: Mode) -> bool {
     !matches!((mode, mood), (Mode::Forever, Mood::Sulky))
+}
+
+/// Whether the first meeting may start on its own (F-01). In Forever mode the person presses
+/// play when they are ready; it never starts by itself (rule 7).
+pub const fn first_meeting_may_autoplay(mode: Mode) -> bool {
+    match mode {
+        Mode::Home => true,
+        Mode::Forever => false,
+    }
 }
