@@ -113,12 +113,14 @@ class FlowTest {
     /** No storage in production yet: the person hears it gently and can carry on. */
     @Test
     fun aPhotoTheStudioCannotTakeIsRefusedGently() {
-        val app = Setup(FakeTransport(503 to """{"error":{"code":"unavailable","message":"Later."}}"""))
+        val net = FakeTransport(200 to NO_ART, 503 to """{"error":{"code":"unavailable","message":"Later."}}""")
+        val app = Setup(net)
         runBlocking { app.pets.refresh() }
         app.ui.go(Screen.Photo(Screen.Meeting))
         app.studio.usePhoto(Screen.Meeting) { ByteArray(3) }
         assertEquals(Note.Toned("app.photo.offline"), app.ui.now.note)
         assertEquals(Screen.Photo(Screen.Meeting), app.ui.now.screen)
+        assertEquals(2, net.calls.size)
         assertFalse(app.ui.now.busy)
     }
 
