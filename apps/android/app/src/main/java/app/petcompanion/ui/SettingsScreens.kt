@@ -75,7 +75,8 @@ private fun SettingsScreen(
     val free = !ui.busy
     Page(line(R.string.app_settings_title), note) {
         Heading(line(R.string.app_settings_leaving))
-        if (card != null) {
+        // Before the first meeting there is nothing on screen to rest from (F-01, rule 7).
+        if (card?.met == true) {
             QuietButton(lineFor("app.settings.rest.${card.modeCode}", card.name), free) { graph.ui.go(Screen.Away("rest")) }
             QuietButton(line(R.string.settings_pause), free) { graph.ui.go(Screen.Away("pause")) }
         }

@@ -9,6 +9,8 @@ import app.petcompanion.card
 import app.petcompanion.core.FirstMeetingPlan
 import app.petcompanion.core.PetMode
 import app.petcompanion.net.ConsentClaim
+import app.petcompanion.net.HttpAnswer
+import app.petcompanion.net.PaintingJob
 import app.petcompanion.net.PetApi
 import app.petcompanion.net.Transport
 import app.petcompanion.pet.PetHost
@@ -43,7 +45,7 @@ class FlowTest {
         private val api = PetApi("https://api.example", net, { session.token }, Dispatchers.Unconfined)
         val account = AccountModel(ui, api, session)
         val studio = StudioModel(ui, api, pets)
-        val settings = SettingsModel(ui, api, pets, session, phone)
+        val settings = SettingsModel(ui, api, pets, session, phone, Dispatchers.Unconfined)
         val model = AppModel(ui, pets, session, phone, settings)
     }
 
@@ -285,6 +287,86 @@ class FlowTest {
         assertNull(session.waitingConsent)
     }
 
+    /** The answer was lost, but a painting may have started: its photo must stay, or it cannot be painted. */
+    @Test
+    fun aPhotoStaysWhenAPaintingMayHaveStarted() {
+        val net = FakeTransport(200 to NO_ART, 201 to """{"photo_id":"p9"}""", 503 to "")
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.usePhoto(Screen.Room) { ByteArray(3) }
+        assertFalse(net.calls.any { it.method == "DELETE" })
+        assertEquals(Note.Toned("app.photo.offline"), app.ui.now.note)
+    }
+
+    @Test
+    fun aPaintingTheStudioAlreadyHasIsPickedUpInsteadOfASecondPhoto() {
+        val job = """{"job_id":"j1","status":"queued","message":"m","can_retry":false}"""
+        val net = FakeTransport(200 to account, 200 to job)
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.usePhoto(Screen.Room) { ByteArray(3) }
+        assertEquals(listOf("GET", "GET"), net.calls.map { it.method })
+        assertTrue(app.core.log.contains("painting j1"))
+        assertEquals(Screen.Painting(Screen.Room), app.ui.now.screen)
+    }
+
+    @Test
+    fun aUsedFirstPaintingIsSaidBeforeAnyPhotoIsSent() {
+        val used = """{"data":{"pet_studio":{"painting_usage":[{"pet_id":"${card().id}","kind":"first_painting"}]}}}"""
+        val net = FakeTransport(200 to used)
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.usePhoto(Screen.Room) { ByteArray(3) }
+        assertEquals(1, net.calls.size)
+        assertEquals(Note.Line(R.string.app_art_used), app.ui.now.note)
+    }
+
+    /** X-02: a picture that arrives after the person deleted it is dropped. */
+    @Test
+    fun aDeletedPaintingDoesNotComeBack() {
+        val done =
+            """{"job_id":"j1","status":"done","template":"dog_medium","art_url":"https://a.example/j1","message":"m","can_retry":false}"""
+        val core = FakeCore(card().copy(paintingJobId = "j1"))
+        var asked = 0
+        val net =
+            Transport {
+                asked += 1
+                // The painting is deleted while its picture is on the way.
+                if (asked == 2) core.card = card()
+                HttpAnswer(200, (if (asked == 1) done else "picture").toByteArray())
+            }
+        val app = Setup(net, core = core)
+        runBlocking {
+            app.pets.refresh()
+            app.studio.lookQuietly()
+        }
+        assertEquals(2, asked)
+        assertFalse(core.log.any { it.startsWith("painting ready") })
+    }
+
+    /** The studio took the repaint but its answer was lost: the next try finds it. */
+    @Test
+    fun aRepaintWhoseAnswerWasLostIsFound() {
+        val list = """[{"id":"j1","pet_id":"p"},{"id":"j2","pet_id":"p","parent_job_id":"j1","status":"queued"}]"""
+        val job = """{"job_id":"j2","status":"queued","message":"m","can_retry":false}"""
+        val no = """{"error":{"code":"already_answered","message":"On its way."}}"""
+        val app = Setup(FakeTransport(409 to no, 200 to """{"data":{"pet_studio":{"paintings":$list}}}""", 200 to job))
+        app.ui.change { it.copy(painting = PaintingJob("j1", "done", null, null, "m", null, false)) }
+        app.studio.repaint(mapOf("ears" to "floppy"))
+        assertTrue(app.core.log.contains("painting j2"))
+        assertEquals("j2", app.ui.now.painting?.id)
+    }
+
+    @Test
+    fun aPhotoLeftByAnEarlierTryIsReplaced() {
+        val left = """{"data":{"pet_studio":{"photos":[{"id":"p1","pet_id":"${card().id}"}]}}}"""
+        val net = FakeTransport(200 to left, 204 to "", 503 to "")
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.usePhoto(Screen.Room) { ByteArray(3) }
+        assertEquals(listOf("GET", "DELETE", "POST"), net.calls.map { it.method })
+    }
+
     private val account =
         """{"data":{"pet_studio":{"photos":[{"id":"p1","pet_id":"${card().id}","download_link":"https://a.example/p1"}],""" +
             """"paintings":[{"id":"j1","pet_id":"${card().id}","art_download_link":"https://a.example/j1"},""" +
@@ -338,12 +420,16 @@ class FlowTest {
     @Test
     fun aPhotoThatLedToNoPaintingIsNotKeptOnOurSide() {
         val no = """{"error":{"code":"first_painting_made","message":"Already painted."}}"""
-        val net = FakeTransport(201 to """{"photo_id":"p9"}""", 409 to no, 204 to "")
+        val net = FakeTransport(200 to NO_ART, 201 to """{"photo_id":"p9"}""", 409 to no, 204 to "")
         val app = Setup(net)
         runBlocking { app.pets.refresh() }
         app.studio.usePhoto(Screen.Room) { ByteArray(3) }
         assertEquals("https://api.example/v1/studio/photos/p9", net.calls.last().url)
         assertEquals("DELETE", net.calls.last().method)
         assertEquals(Note.Words("Already painted."), app.ui.now.note)
+    }
+
+    private companion object {
+        const val NO_ART = """{"data":{}}"""
     }
 }

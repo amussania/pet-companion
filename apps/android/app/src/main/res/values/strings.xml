@@ -240,10 +240,11 @@
     <string name="app_painting_fixes_saved_home" formatted="false">Saved with {pet_name}\'s painting. You won\'t see these fixes in the picture yet.</string>
     <string name="app_painting_fixes_saved_forever" formatted="false">Saved, with care, with {pet_name}\'s painting. You won\'t see these fixes in the picture yet.</string>
     <string name="app_art_delete" formatted="false">Delete the photos and painting</string>
-    <string name="app_art_delete_body" formatted="false">This deletes your pet\'s photos and paintings, on our side and on this phone. This can\'t be undone, and the included first painting can\'t be started again. Your pet stays, drawn as a simple shape.</string>
+    <string name="app_art_delete_body" formatted="false">This deletes your pet\'s photos and paintings, on our side and on this phone. This can\'t be undone. If the included first painting was already made, it can\'t be started again. Your pet stays, drawn as a simple shape.</string>
     <string name="app_art_keep" formatted="false">Keep them</string>
     <string name="app_art_delete_confirm" formatted="false">Delete them for good</string>
     <string name="app_art_deleted" formatted="false">The photos and paintings are deleted.</string>
+    <string name="app_art_used" formatted="false">The included first painting for {pet_name} was already used, so a new one can\'t be started yet. {pet_name} stays, drawn as a simple shape.</string>
     <string name="app_tweak_coat_colour" formatted="false">Coat</string>
     <string name="app_tweak_eye_colour" formatted="false">Eyes</string>
     <string name="app_tweak_markings" formatted="false">Markings</string>

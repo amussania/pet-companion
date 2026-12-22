@@ -57,6 +57,8 @@ fun PhotoScreen(
             MainButton(line(R.string.app_account_sign_in)) { graph.ui.go(Screen.Account(signIn = true, then = screen)) }
         }
         QuietButton(line(R.string.app_photo_later), enabled = !ui.busy) { graph.ui.go(screen.then) }
+        // A photo can be on our side without a painting. The line above says it can always go.
+        if (ui.signedIn && screen.then == Screen.Settings) DeleteArt(graph, ui, screen.then)
     }
 }
 

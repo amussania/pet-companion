@@ -379,6 +379,10 @@ impl PetCore {
     /// returned, under one lock, so at most 2 a day ever come out of here, restarts included.
     pub fn claim_reminder(&self, moment: Moment) -> Result<Option<PetReminder>, PetError> {
         self.with_pet(|store, live| {
+            // Never before the person chose to meet the pet (F-01, rule 7).
+            if !live.look.met {
+                return Ok(None);
+            }
             let settings = CareSettings::load(store)?;
             let routine = settings.routine();
             let sent = store.reminders_sent_on(moment.day())?;
@@ -412,12 +416,13 @@ impl PetCore {
     }
 
     /// When to call `claim_reminder` next, in UTC seconds, or `None` while reminders are off or
-    /// there is no pet to bring them.
+    /// the person has not met a pet yet.
     pub fn next_reminder_check(&self, moment: Moment) -> Result<Option<i64>, PetError> {
         let inner = self.lock();
         let Open { store, live } = inner.as_ref().ok_or(PetError::Erased)?;
         let settings = CareSettings::load(store)?;
-        if live.is_none() || !settings.reminders_on {
+        let met = live.as_ref().is_some_and(|l| l.look.met);
+        if !met || !settings.reminders_on {
             return Ok(None);
         }
         let sent = store.reminders_sent_on(moment.day())?;

@@ -36,7 +36,8 @@ This machine has no Android SDK, so the app is built in CI only (`.github/workfl
 1. checks the generated strings
 2. builds `libpet_ffi.so` for `arm64-v8a` and `x86_64` with `cargo-ndk` into `app/src/main/jniLibs/` (gitignored)
 3. generates the Kotlin bindings with `uniffi-bindgen` into `app/build/generated/uniffi/`
-4. runs `gradle ktlintCheck lintDebug testDebugUnitTest assembleDebug`
+4. points one call in those bindings at `pet/KeepAlive.kt`, because Android has its own version only from 9
+5. runs `gradle ktlintCheck lintDebug testDebugUnitTest assembleDebug`
 
 There is no Gradle wrapper yet. CI pins the Gradle version through `gradle/actions/setup-gradle`.
 Add the wrapper when someone with a local Gradle install runs `gradle wrapper`.

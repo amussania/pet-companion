@@ -7,10 +7,8 @@ import app.petcompanion.net.PaintingJob
 import app.petcompanion.net.PetApi
 import app.petcompanion.net.Reply
 import app.petcompanion.pet.PetHost
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -64,17 +62,39 @@ class StudioModel(
         then: Screen,
     ) {
         val card = pets.card.value ?: return
+        // An earlier try may have reached the studio although its answer never reached this phone.
+        // Then that painting is picked up, and no photo is sent only to be refused.
+        val account = api.exportAccount()
+        if (account !is Reply.Ok) return refused(account)
+        if (pickUp(card, account.value, then)) return
+        if (firstPaintingUsed(account.value, card.id)) return ui.say(Note.Line(R.string.app_art_used))
+        // Photos an earlier try left behind, which no painting ever used.
+        for (left in artOf(account.value).orEmpty().filter { it.isPhoto && it.petId == card.id }) api.deletePhoto(left.id)
         val uploaded = api.uploadPhoto(card.id, card.modeCode, jpeg)
         if (uploaded !is Reply.Ok) return refused(uploaded)
         val started = api.startPainting(card.id, uploaded.value, card.modeCode, card.species, ui.now.draft.size)
         if (started !is Reply.Ok) {
-            // No painting came of it, so the photo does not stay on our side either.
-            api.deletePhoto(uploaded.value)
+            // A clear no means no painting came of it, so the photo does not stay on our side either.
+            // Anything else may have started one, which needs its photo: the next try finds it.
+            if (started is Reply.Refused && started.status in 400..499) api.deletePhoto(uploaded.value)
             return refused(started)
         }
-        remember(started.value)
+        if (!remember(started.value)) return
         ui.go(Screen.Painting(then))
         look(started.value)
+    }
+
+    /** Goes on with a painting the studio already has for this pet. False if there is none. */
+    private suspend fun pickUp(
+        card: PetCard,
+        account: ByteArray,
+        then: Screen,
+    ): Boolean {
+        val job = artOf(account).orEmpty().firstOrNull { !it.isPhoto && it.petId == card.id } ?: return false
+        if (!remember(job.id)) return true
+        ui.go(Screen.Painting(then))
+        look(job.id)
+        return true
     }
 
     /** No storage or painter in this deployment, or no connection: say it kindly, and carry on. */
@@ -119,14 +139,21 @@ class StudioModel(
         val template = job.template ?: return unavailable
         val url = job.artUrl ?: return unavailable
         val file = artFile(job.id)
-        if (hasPainting(pets.card.value, job.id)) return null
+        if (!wanted(pets.card.value, job.id) || hasPainting(pets.card.value, job.id)) return null
         val art = api.download(url)
         if (art !is Reply.Ok) return noteFor(art)
         return try {
-            val folder = pets.ask { core, _ -> core.artDir() }
-            withContext(Dispatchers.IO) { writeWhole(File(folder, file), art.value) }
-            pets.ask { core, _ -> core.paintingReady(template, file) }
-            pets.refresh()
+            // The person may have deleted the painting or everything while it was on its way. Then
+            // it is dropped, and a core that was erased is not opened again for it.
+            if (wanted(pets.card.value, job.id)) {
+                pets.ask { core, now ->
+                    if (wanted(core.pet(now), job.id)) {
+                        writeWhole(File(core.artDir(), file), art.value)
+                        core.paintingReady(template, file)
+                    }
+                }
+                pets.refresh()
+            }
             null
         } catch (_: PetException) {
             Note.Line(R.string.app_error_storage)
@@ -166,6 +193,7 @@ class StudioModel(
                 return@run
             }
             try {
+                // A picture still on its way finds out here that nobody wants it any more.
                 pets.ask { core, _ -> core.paintingRemoved() }
                 pets.refresh()
                 ui.change { it.copy(painting = null) }
@@ -195,13 +223,27 @@ class StudioModel(
         val job = ui.now.painting ?: return
         ui.run {
             val reply = api.repaint(job.id, tweaks)
-            if (reply is Reply.Ok) {
-                remember(reply.value)
-                look(reply.value)
-            } else {
+            val next = if (reply is Reply.Ok) reply.value else startedAnyway(job.id, reply)
+            if (next == null) {
                 ui.explain(reply)
+            } else if (remember(next)) {
+                // Not the old painting any more, even if the first look at the new one fails.
+                ui.change { it.copy(painting = null) }
+                look(next)
             }
         }
+    }
+
+    /** The repaint of [jobId] the studio has although its answer never reached this phone, if any. */
+    private suspend fun startedAnyway(
+        jobId: String,
+        reply: Reply<*>,
+    ): String? {
+        val clearNo = reply is Reply.Refused && reply.status < 500 && reply.code != "already_answered"
+        if (clearNo) return null
+        val account = api.exportAccount()
+        if (account !is Reply.Ok) return null
+        return artOf(account.value).orEmpty().firstOrNull { it.parentId == jobId && !it.failed }?.id
     }
 
     /** Tries a painting that did not work again. */
@@ -209,18 +251,25 @@ class StudioModel(
         val job = ui.now.painting ?: return
         ui.run {
             val reply = api.retry(job.id)
-            if (reply is Reply.Ok) look(job.id) else ui.explain(reply)
+            if (reply is Reply.Ok) {
+                ui.change { it.copy(painting = null) }
+                look(job.id)
+            } else {
+                ui.explain(reply)
+            }
         }
     }
 
-    private suspend fun remember(jobId: String) {
+    /** False, with a note, if this phone could not save it. The next try finds the painting again. */
+    private suspend fun remember(jobId: String): Boolean =
         try {
             pets.ask { core, _ -> core.paintingStarted(jobId) }
             pets.refresh()
+            true
         } catch (_: PetException) {
             ui.say(Note.Line(R.string.app_error_storage))
+            false
         }
-    }
 }
 
 /** The file a job's painting is saved in. */
@@ -231,6 +280,12 @@ fun hasPainting(
     card: PetCard?,
     jobId: String,
 ): Boolean = card?.artPath?.endsWith(artFile(jobId)) == true
+
+/** Whether the pet is still waiting for the painting of job [jobId]. */
+private fun wanted(
+    card: PetCard?,
+    jobId: String,
+): Boolean = card?.paintingJobId == jobId
 
 /** Writes a file whole or not at all. */
 fun writeWhole(

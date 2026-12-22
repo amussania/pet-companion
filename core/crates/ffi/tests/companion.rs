@@ -48,6 +48,13 @@ impl Phone {
         p
     }
 
+    /// A pet whose first meeting is over.
+    fn met_pet(mode: PetMode) -> Self {
+        let p = Self::with_pet(mode);
+        p.core().finish_first_meeting(at(0, 9, 0)).unwrap();
+        p
+    }
+
     fn core(&self) -> &PetCore {
         self.core.as_ref().unwrap()
     }
@@ -346,7 +353,7 @@ fn f33_nothing_changes_during_a_rest_not_even_days_together() {
 
 #[test]
 fn f20_reminders_can_be_switched_off() {
-    let phone = Phone::with_pet(PetMode::Home);
+    let phone = Phone::met_pet(PetMode::Home);
     assert!(
         phone
             .core()
@@ -371,7 +378,7 @@ fn f20_reminders_can_be_switched_off() {
 
 #[test]
 fn f20_following_the_next_check_really_brings_two_a_day() {
-    let mut phone = Phone::with_pet(PetMode::Forever);
+    let mut phone = Phone::met_pet(PetMode::Forever);
     let mut m = at(1, 0, 0);
     let mut per_day: BTreeMap<i64, u32> = BTreeMap::new();
     while m.now_utc < at(11, 0, 0).now_utc {
@@ -400,7 +407,7 @@ proptest! {
         offset in -43_200i32..50_400, quiet in (0u16..1440, 0u16..1440), bedtime in 0u16..1440,
         looks in prop::collection::vec((prop_oneof![8 => -3_600i64..10_800, 1 => -60 * DAY..60 * DAY], prop::bool::weighted(0.1), prop::bool::weighted(0.1)), 1..120),
     ) {
-        let mut phone = Phone::with_pet(PetMode::Home);
+        let mut phone = Phone::met_pet(PetMode::Home);
         let s = CareSettings {
             quiet_start_minute: quiet.0,
             quiet_end_minute: quiet.1,
@@ -517,7 +524,7 @@ fn x02_deleting_leaves_nothing_on_the_device() {
 #[test]
 fn f20_a_clock_that_jumps_ahead_and_back_does_not_reset_the_cap() {
     for day in 0..3 {
-        let phone = Phone::with_pet(PetMode::Home);
+        let phone = Phone::met_pet(PetMode::Home);
         let mut sent = 0;
         for round in 0..2 {
             for half_hour in 0..48 {
@@ -604,4 +611,26 @@ fn x02_a_deleted_painting_leaves_the_plain_pet_and_no_file() {
     let card = phone.core().painting_removed().unwrap();
     assert!(card.art_path.is_none() && card.painting_job_id.is_none());
     assert!(!file.exists());
+}
+
+#[test]
+fn f20_no_reminder_comes_before_the_first_meeting() {
+    for mode in MODES {
+        let phone = Phone::with_pet(mode);
+        let count = |days: std::ops::Range<i64>| {
+            days.flat_map(|d| (0..48).map(move |h| at(d, h / 2, h % 2 * 30)))
+                .filter(|m| phone.core().claim_reminder(*m).unwrap().is_some())
+                .count()
+        };
+        assert_eq!(count(1..4), 0);
+        assert!(
+            phone
+                .core()
+                .next_reminder_check(at(1, 9, 0))
+                .unwrap()
+                .is_none()
+        );
+        phone.core().finish_first_meeting(at(4, 9, 0)).unwrap();
+        assert!(count(5..6) > 0);
+    }
 }

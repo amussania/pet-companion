@@ -8,6 +8,7 @@ import app.petcompanion.net.PetApi
 import app.petcompanion.net.Reply
 import app.petcompanion.pet.PetHost
 import app.petcompanion.session.SessionStore
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -21,6 +22,7 @@ class SettingsModel(
     private val pets: PetHost,
     private val session: SessionStore,
     private val phone: Phone,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /**
      * Opens settings from any screen. Even if the pet cannot be read, export and deletion are
@@ -140,7 +142,7 @@ class SettingsModel(
         val painting = pets.card.value?.artPath?.let(::File)
         return try {
             val whole =
-                withContext(Dispatchers.IO) {
+                withContext(io) {
                     val out = open() ?: throw IOException("no file to write to")
                     out.use { stream ->
                         writeExport(stream, memories, account, painting) { url -> (api.download(url) as? Reply.Ok)?.value }

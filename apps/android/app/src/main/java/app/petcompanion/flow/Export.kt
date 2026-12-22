@@ -15,6 +15,9 @@ data class KeptArt(
     val isPhoto: Boolean,
     val link: String?,
     val name: String,
+    /** For a repaint: the painting it was made from. */
+    val parentId: String? = null,
+    val failed: Boolean = false,
 )
 
 /** The photos and paintings listed in the account's export, or null if it cannot be read. */
@@ -40,9 +43,31 @@ private fun paintingsIn(studio: JSONObject): List<KeptArt> {
     val jobs = studio.optJSONArray("paintings").rows()
     return jobs.map {
         val id = it.getString("id")
-        KeptArt(id, it.getString("pet_id"), isPhoto = false, it.link("art_download_link"), "paintings/$id")
+        KeptArt(
+            id = id,
+            petId = it.getString("pet_id"),
+            isPhoto = false,
+            link = it.link("art_download_link"),
+            name = "paintings/$id",
+            parentId = it.link("parent_job_id"),
+            failed = it.optString("status") == "failed",
+        )
     }
 }
+
+/** Whether the account's export says the included first painting of this pet was already started. */
+fun firstPaintingUsed(
+    account: ByteArray,
+    petId: String,
+): Boolean =
+    try {
+        val studio = JSONObject(String(account)).getJSONObject("data").optJSONObject("pet_studio")
+        studio?.optJSONArray("painting_usage").rows().any {
+            it.getString("pet_id") == petId && it.getString("kind") == "first_painting"
+        }
+    } catch (_: JSONException) {
+        false
+    }
 
 /** Links to an artist's fixed paintings, with the names to save them under. */
 private fun artistFixes(account: ByteArray): List<Pair<String, String>> =

@@ -121,7 +121,10 @@ class FakeCore(
     override fun paintingReady(
         templateId: String,
         artFile: String,
-    ): PetCard = card()
+    ): PetCard {
+        log += "painting ready $artFile"
+        return card()
+    }
 
     override fun paintingStarted(jobId: String) {
         log += "painting $jobId"
