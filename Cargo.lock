@@ -1443,8 +1443,13 @@ dependencies = [
 name = "pet-ffi"
 version = "0.1.0"
 dependencies = [
+ "pet-brain",
+ "pet-model",
  "pet-rules",
+ "pet-store",
+ "proptest",
  "serde_json",
+ "thiserror",
  "uniffi",
 ]
 

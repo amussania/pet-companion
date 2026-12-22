@@ -1,11 +1,29 @@
 //! UniFFI facade over the pet core: the only crate the apps link (CLAUDE.md sections 3 and 5).
 //!
-//! M0 exposes a single smoke-test call so each app can prove the Rust core is linked.
-//! No pet logic lives here. From M1 this crate forwards to pet-model, pet-brain, rules and
-//! store, and keeps the exported surface small. Nothing exported here may panic across the
-//! FFI boundary: every function is infallible or returns a typed error.
+//! `PetCore` is the one object a shell holds: it keeps the pet's brain and its store together
+//! behind a lock and forwards to pet-model, pet-brain, rules and store. No pet logic lives here
+//! and none may live in a shell. Shells pass in what only the platform knows (the time, the time
+//! zone, do not disturb, what the person did) and get back names: a behaviour, a place on
+//! screen, a copy key. Nothing exported here may panic across the FFI boundary: every function
+//! is infallible or returns a typed error.
 
 uniffi::setup_scaffolding!();
+
+mod care_settings;
+mod companion;
+mod error;
+mod export;
+mod quiz;
+mod records;
+
+pub use care_settings::CareSettings;
+pub use companion::PetCore;
+pub use error::PetError;
+pub use quiz::{QuizAnswer, QuizQuestion, quiz_questions};
+pub use records::{
+    AwayInfo, FirstMeetingPlan, Moment, NewPet, PetCard, PetEvent, PetMode, PetReminder, PetView,
+    treats,
+};
 
 mod copy {
     include!(concat!(env!("OUT_DIR"), "/copy.rs"));

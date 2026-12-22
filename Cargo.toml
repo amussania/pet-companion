@@ -31,6 +31,8 @@ rusqlite = { version = "0.39", features = ["bundled"] }
 proptest = "1"
 pet-model = { path = "core/crates/pet-model" }
 rules = { path = "core/crates/rules", package = "pet-rules" }
+pet-brain = { path = "core/crates/pet-brain" }
+store = { path = "core/crates/store", package = "pet-store" }
 
 # M2 backend (CLAUDE.md section 4: Axum, Tokio, sqlx, Postgres 16+, tracing). Licences are
 # re-checked with cargo metadata over Cargo.lock and recorded in docs/BUILD_LOG.md.

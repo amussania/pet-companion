@@ -22,16 +22,22 @@ cli = ["uniffi/cli"]
 
 [dependencies]
 uniffi = { workspace = true }
+# M4: the facade forwards to the core crates. The store crate's library name is `store`.
+pet-model = { workspace = true }
+pet-brain = { workspace = true }
+rules = { workspace = true }
+store = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
 
 [build-dependencies]
 # Reads docs/copy/strings.en.json at build time so no user-facing text is inline (CLAUDE.md s6).
 serde_json = "1"
 # X-03: the copy guard runs in build.rs, so a banned line in docs/copy/ fails every app build.
-# Build-only: nothing from the rules crate is linked into the app or exported over FFI here.
 rules = { workspace = true }
 
 [dev-dependencies]
-serde_json = "1"
+proptest = { workspace = true }
 
 [lints]
 workspace = true
