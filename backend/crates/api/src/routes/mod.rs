@@ -3,9 +3,11 @@
 
 pub(crate) mod account;
 pub(crate) mod age_gate;
+pub(crate) mod artist;
 pub(crate) mod consent;
 pub(crate) mod health;
 pub(crate) mod sessions;
+pub(crate) mod studio;
 
 use crate::error::ApiError;
 use time::Date;

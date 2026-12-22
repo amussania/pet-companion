@@ -2,6 +2,7 @@
 //! environment, filled from AWS Secrets Manager in staging; nothing secret is in code or files.
 
 use pet_accounts::{AccountsConfig, MinorSignups};
+use pet_studio::StudioConfig;
 use std::net::SocketAddr;
 
 /// Everything the service reads at startup.
@@ -15,7 +16,12 @@ pub struct ApiConfig {
     pub db_max_connections: u32,
     /// Accounts settings.
     pub accounts: AccountsConfig,
+    /// Pet studio settings (M3). Limits only; never a price.
+    pub studio: StudioConfig,
 }
+
+/// Plan ids that exist (CLAUDE.md section 1). `STUDIO_REPAINT_PLANS` may name only these.
+pub const PLAN_IDS: &[&str] = &["companion", "family", "forever_smart"];
 
 /// A problem with the environment. Names the variable, never its value.
 #[derive(Debug, thiserror::Error)]
@@ -86,7 +92,9 @@ impl ApiConfig {
         if !(1..=24 * 60).contains(&lockout_minutes) {
             return Err(ConfigError::Invalid("LOGIN_LOCKOUT_MINUTES"));
         }
+        let studio = studio_from_env(&get)?;
         Ok(Self {
+            studio,
             database_url,
             bind_addr,
             db_max_connections,
@@ -105,6 +113,61 @@ impl ApiConfig {
             },
         })
     }
+}
+
+fn bounded<T>(
+    get: &impl Fn(&str) -> Option<String>,
+    name: &'static str,
+    default: T,
+    range: std::ops::RangeInclusive<T>,
+) -> Result<T, ConfigError>
+where
+    T: std::str::FromStr + PartialOrd,
+{
+    let v = parse_or(get, name, default)?;
+    if !range.contains(&v) {
+        return Err(ConfigError::Invalid(name));
+    }
+    Ok(v)
+}
+
+/// Pet studio settings. Every value is a builder default until AV confirms it
+/// (docs/OPEN_QUESTIONS.md 2026-12-22); none is a price.
+fn studio_from_env(get: &impl Fn(&str) -> Option<String>) -> Result<StudioConfig, ConfigError> {
+    let plans_raw = get("STUDIO_REPAINT_PLANS").unwrap_or_else(|| "family,forever_smart".into());
+    let repaint_plans: Vec<String> = plans_raw
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if repaint_plans
+        .iter()
+        .any(|p| !PLAN_IDS.contains(&p.as_str()))
+    {
+        return Err(ConfigError::Invalid("STUDIO_REPAINT_PLANS"));
+    }
+    let signed_url_secs: i64 = bounded(get, "STUDIO_SIGNED_URL_TTL_SECONDS", 600, 30..=3600)?;
+    let export_link_hours: i64 = bounded(get, "STUDIO_EXPORT_LINK_TTL_HOURS", 24, 1..=168)?;
+    Ok(StudioConfig {
+        // QC-NOTE: 10 MiB photos, 10 photos per pet, 3 painted pets per account, 2 included tweak
+        // repaints, 3 plan repaints per 30 days and 3 attempts per job are builder defaults, not
+        // AV decisions.
+        max_photo_bytes: bounded(
+            get,
+            "STUDIO_MAX_PHOTO_BYTES",
+            10 * 1024 * 1024,
+            1024..=15 * 1024 * 1024,
+        )?,
+        max_photos_per_pet: bounded(get, "STUDIO_MAX_PHOTOS_PER_PET", 10, 1..=50)?,
+        max_pets_painted: bounded(get, "STUDIO_MAX_PETS_PAINTED", 3, 1..=50)?,
+        tweak_repaints_included: bounded(get, "STUDIO_TWEAK_REPAINTS_INCLUDED", 2, 0..=20)?,
+        repaint_plans,
+        repaints_per_30_days: bounded(get, "STUDIO_REPAINTS_PER_30_DAYS", 3, 0..=100)?,
+        max_generation_attempts: bounded(get, "STUDIO_MAX_GENERATION_ATTEMPTS", 3, 1..=10)?,
+        signed_url_ttl: time::Duration::seconds(signed_url_secs),
+        export_link_ttl: time::Duration::hours(export_link_hours),
+    })
 }
 
 #[cfg(test)]
@@ -149,6 +212,47 @@ mod tests {
             assert_eq!(c.accounts.consent_request_ttl, time::Duration::hours(72));
             assert_eq!(c.bind_addr.to_string(), "127.0.0.1:8080");
         }
+    }
+
+    #[test]
+    fn studio_limits_default_and_refuse_unknown_plans_and_bad_bounds() {
+        let base = [
+            ("DATABASE_URL", "postgres://x"),
+            ("MINOR_SIGNUPS", "enabled"),
+        ];
+        let c = ApiConfig::from_env(env(&base)).expect("valid");
+        assert_eq!(c.studio.repaint_plans, ["family", "forever_smart"]);
+        assert_eq!(c.studio.max_photo_bytes, 10 * 1024 * 1024);
+        assert_eq!(c.studio.signed_url_ttl, time::Duration::minutes(10));
+        for (k, v) in [
+            ("STUDIO_REPAINT_PLANS", "family,gold"),
+            ("STUDIO_SIGNED_URL_TTL_SECONDS", "86400"),
+            ("STUDIO_MAX_PHOTO_BYTES", "0"),
+            ("STUDIO_MAX_GENERATION_ATTEMPTS", "0"),
+        ] {
+            let mut pairs = base.to_vec();
+            pairs.push((k, v));
+            assert!(
+                matches!(ApiConfig::from_env(env(&pairs)), Err(ConfigError::Invalid(n)) if n == k),
+                "{k}={v} must be refused"
+            );
+        }
+    }
+
+    #[test]
+    fn the_api_config_never_reads_the_gemini_key() {
+        // The key is read once, separately, in main (pet_studio::gemini::GeminiApiKey::from_env),
+        // so it can never end up in this Debug-printable, cloneable config.
+        let asked = std::cell::RefCell::new(Vec::new());
+        let _ = ApiConfig::from_env(|k| {
+            asked.borrow_mut().push(k.to_owned());
+            match k {
+                "DATABASE_URL" => Some("postgres://x".into()),
+                "MINOR_SIGNUPS" => Some("enabled".into()),
+                _ => None,
+            }
+        });
+        assert!(!asked.borrow().iter().any(|k| k.contains("GEMINI")));
     }
 
     #[test]

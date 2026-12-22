@@ -7,13 +7,15 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
+use pet_accounts::clock::Clock;
 use pet_accounts::ports::{ConsentMailer, NoConsentMailer, NoParentVerifier, ParentVerifier};
 use pet_accounts::testing::{
-    AcceptingParentVerifier, FakeClock, MemoryCache, MemoryObjectStore, RecordingMailer,
-    TEST_PARENT_EVIDENCE,
+    AcceptingParentVerifier, FakeClock, MemoryCache, RecordingMailer, TEST_PARENT_EVIDENCE,
 };
 use pet_accounts::{Accounts, AccountsConfig, MinorSignups, Ports};
 use pet_api::{AppState, account_data_sources, router};
+use pet_studio::testing::{FakeArtGenerator, FakeLikeness, FakePlans, MemoryMedia, MemoryQueue};
+use pet_studio::{Studio, StudioConfig, StudioPorts};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -41,6 +43,8 @@ pub struct Options {
     pub mailer: bool,
     /// Argon2 checks allowed at once (the default here is 4).
     pub max_concurrent_password_checks: usize,
+    /// The studio's photo size limit (default MAX_PHOTO_BYTES).
+    pub max_photo_bytes: usize,
 }
 
 impl Default for Options {
@@ -50,6 +54,7 @@ impl Default for Options {
             verifier: true,
             mailer: true,
             max_concurrent_password_checks: 4,
+            max_photo_bytes: MAX_PHOTO_BYTES,
         }
     }
 }
@@ -61,8 +66,39 @@ pub struct TestApp {
     pub clock: Arc<FakeClock>,
     pub mailer: Arc<RecordingMailer>,
     pub verifier: Arc<AcceptingParentVerifier>,
-    pub objects: Arc<MemoryObjectStore>,
+    /// Private media storage, shared by the studio and the accounts module's object store, so
+    /// account deletion is proved against the same objects the studio wrote.
+    pub objects: Arc<MemoryMedia>,
     pub cache: Arc<MemoryCache>,
+    pub studio: Arc<Studio>,
+    pub queue: Arc<MemoryQueue>,
+    pub generator: Arc<FakeArtGenerator>,
+    pub likeness: Arc<FakeLikeness>,
+    pub plans: Arc<FakePlans>,
+}
+
+pub const MAX_PHOTO_BYTES: usize = 4096;
+pub const MAX_PHOTOS_PER_PET: i64 = 3;
+pub const MAX_PETS_PAINTED: i64 = 4;
+pub const TWEAK_REPAINTS: i64 = 2;
+pub const REPAINTS_PER_30_DAYS: i64 = 2;
+pub const MAX_ATTEMPTS: i32 = 2;
+pub const SIGNED_URL_TTL: Duration = Duration::minutes(10);
+
+/// The studio limits the tests run with (small, so limits are cheap to reach). Test values,
+/// not AV decisions; production reads its own from the environment.
+pub fn studio_config() -> StudioConfig {
+    StudioConfig {
+        max_photo_bytes: MAX_PHOTO_BYTES,
+        max_photos_per_pet: MAX_PHOTOS_PER_PET,
+        max_pets_painted: MAX_PETS_PAINTED,
+        tweak_repaints_included: TWEAK_REPAINTS,
+        repaint_plans: vec!["family".into(), "forever_smart".into()],
+        repaints_per_30_days: REPAINTS_PER_30_DAYS,
+        max_generation_attempts: MAX_ATTEMPTS,
+        signed_url_ttl: SIGNED_URL_TTL,
+        export_link_ttl: Duration::hours(24),
+    }
 }
 
 pub struct Reply {
@@ -78,7 +114,7 @@ pub async fn app(pool: PgPool) -> TestApp {
 pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
     let clock = Arc::new(FakeClock::at(START));
     let mailer = Arc::new(RecordingMailer::default());
-    let objects = Arc::new(MemoryObjectStore::default());
+    let objects = Arc::new(MemoryMedia::default());
     let cache = Arc::new(MemoryCache::default());
     let verifier = Arc::new(AcceptingParentVerifier::default());
     let parent_verifier: Arc<dyn ParentVerifier> = if opts.verifier {
@@ -106,19 +142,40 @@ pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
         objects: objects.clone(),
         cache: cache.clone(),
     };
+    let studio_config = StudioConfig {
+        max_photo_bytes: opts.max_photo_bytes,
+        ..studio_config()
+    };
     let accounts = Accounts::new(
         pool.clone(),
         config,
         clock.clone(),
         ports,
-        account_data_sources(),
+        account_data_sources(objects.clone(), studio_config.export_link_ttl),
     )
     .await
     .expect("accounts service");
     let accounts = Arc::new(accounts);
+    let queue = Arc::new(MemoryQueue::default());
+    let generator = Arc::new(FakeArtGenerator::default());
+    let likeness = Arc::new(FakeLikeness::default());
+    let plans = Arc::new(FakePlans::default());
+    let studio = Arc::new(Studio::new(
+        pool.clone(),
+        studio_config,
+        clock.clone(),
+        StudioPorts {
+            media: objects.clone(),
+            queue: queue.clone(),
+            generator: generator.clone(),
+            likeness: likeness.clone(),
+            plans: plans.clone(),
+        },
+    ));
     TestApp {
         router: router(AppState {
             accounts: accounts.clone(),
+            studio: studio.clone(),
         }),
         accounts,
         pool,
@@ -127,6 +184,11 @@ pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
         verifier,
         objects,
         cache,
+        studio,
+        queue,
+        generator,
+        likeness,
+        plans,
     }
 }
 
@@ -243,6 +305,84 @@ impl TestApp {
             r.body["account_id"].as_str().expect("id").to_owned(),
             r.body["token"].as_str().expect("token").to_owned(),
         )
+    }
+
+    /// Sends a raw body (an image upload) with a Content-Type.
+    pub async fn upload(
+        &self,
+        method: Method,
+        uri: &str,
+        token: Option<&str>,
+        content_type: &str,
+        bytes: Vec<u8>,
+    ) -> Reply {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, content_type);
+        if let Some(t) = token {
+            req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+        }
+        self.send(req.body(Body::from(bytes)).expect("request"))
+            .await
+    }
+
+    /// Uploads a JPEG photo of `pet` and returns its id.
+    pub async fn upload_photo(&self, token: &str, pet: &str, fill: u8) -> String {
+        let r = self
+            .upload(
+                Method::POST,
+                &format!("/v1/studio/pets/{pet}/photos?mode=home"),
+                Some(token),
+                "image/jpeg",
+                pet_studio::testing::jpeg_bytes(fill),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        r.body["photo_id"].as_str().expect("photo id").to_owned()
+    }
+
+    /// Starts the first painting of `pet` from `photo` and returns the job id.
+    pub async fn start_painting(&self, token: &str, pet: &str, photo: &str, mode: &str) -> String {
+        let r = self
+            .call(
+                Method::POST,
+                &format!("/v1/studio/pets/{pet}/paintings"),
+                Some(token),
+                Some(json!({"photo_id": photo, "mode": mode, "species": "dog", "size": "small"})),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+        r.body["job_id"].as_str().expect("job id").to_owned()
+    }
+
+    /// Runs every queued job through the worker (the fake queue stands in for SQS).
+    pub async fn run_jobs(&self) -> Vec<pet_studio::worker::JobOutcome> {
+        let mut out = Vec::new();
+        for id in self.queue.drain() {
+            out.push(self.studio.run_job(id).await.expect("worker"));
+        }
+        out
+    }
+
+    /// A finished first painting for a new pet: (pet_id, photo_id, job_id).
+    pub async fn painted(&self, token: &str, mode: &str) -> (String, String, String) {
+        let pet = uuid::Uuid::new_v4().to_string();
+        let photo = self.upload_photo(token, &pet, 1).await;
+        let job = self.start_painting(token, &pet, &photo, mode).await;
+        self.run_jobs().await;
+        (pet, photo, job)
+    }
+
+    /// Gives an account the artist role, as AV would by hand (there is no API for it).
+    pub async fn make_artist(&self, account_id: &str) {
+        let id: uuid::Uuid = account_id.parse().expect("uuid");
+        sqlx::query("INSERT INTO studio_artists (account_id, granted_at) VALUES ($1, $2)")
+            .bind(id)
+            .bind(self.clock.now())
+            .execute(&self.pool)
+            .await
+            .expect("grant artist role");
     }
 
     pub async fn count(&self, table: &str) -> i64 {

@@ -9,16 +9,17 @@
 //!    nothing and gets 401), every source deletes its rows (other modules first, this module's
 //!    own tables last; sessions go with the account, so every token stops working), and a receipt with
 //!    no personal data is written.
-//! 4. Purge caches once more, in case anything was cached between step 2 and the commit. The
-//!    account is already gone by now, so a failure here is logged, not reported as a failed
-//!    deletion (the person must never be told "try again" about a delete that happened).
+//! 4. Purge caches and sweep objects once more, in case anything was cached or uploaded between
+//!    step 2 and the commit. The account is already gone by now, so a failure here is logged, not
+//!    reported as a failed deletion (the person must never be told "try again" about a delete
+//!    that happened).
 //!
 //! Deletion is permanent. The response says so; the device shows the confirmation (M4).
 //!
-//! QC-NOTE: nothing uploads objects before M3. When uploads land, an upload arriving between
-//! step 2 and step 3 could leave a file whose owner is gone: M3 must block writes for an account
-//! being deleted (or sweep its objects again after the commit), and give the post-commit cache
-//! purge a durable retry instead of a log line.
+//! M3: pet-studio uploads hold the account row (FOR KEY SHARE) from before the object is written
+//! until their commit, so a deletion waits for them and the step 4 sweep removes what they wrote;
+//! once the row is gone no upload can start. QC-NOTE: the post-commit purge and sweep still need
+//! a durable retry instead of a log line.
 
 use crate::ports::PortError;
 use crate::{Accounts, AccountsError, sessions::AuthedSession};
@@ -84,6 +85,14 @@ impl Accounts {
 
         if let Err(e) = self.ports.cache.purge_account(account_id).await {
             tracing::warn!(error = %port_error("cache", e), "cache purge after deletion failed");
+        }
+        // Sweep the account's objects again: an upload that held the account row (pet studio,
+        // M3) committed its object before this deletion could lock the row, possibly after the
+        // first sweep. Uploads cannot start once the row is gone (they hold it with FOR KEY SHARE).
+        // QC-NOTE: a failure here is logged, not reported (the account is gone); a durable retry
+        // queue for both post-commit sweeps is still to come.
+        if let Err(e) = self.ports.objects.delete_account_objects(account_id).await {
+            tracing::warn!(error = %port_error("object store", e), "object sweep after deletion failed");
         }
         Ok(DeletionReceipt {
             receipt_id,

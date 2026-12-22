@@ -1,17 +1,17 @@
 //! The router: routes, a small body limit and security headers on every response.
 
 use crate::error::ApiError;
-use crate::routes::{account, age_gate, consent, health, sessions};
+use crate::routes::{account, age_gate, artist, consent, health, sessions, studio};
 use crate::state::AppState;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderName, HeaderValue, header};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, put};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
-/// Largest request body accepted. Every M2 request is a few small JSON fields.
+/// Largest request body accepted, except the two image upload routes (their own limits).
 pub const MAX_BODY_BYTES: usize = 16 * 1024;
 
 fn security_headers(router: Router) -> Router {
@@ -35,6 +35,10 @@ fn security_headers(router: Router) -> Router {
 
 /// Builds the service router.
 pub fn router(state: AppState) -> Router {
+    // Image uploads are the only large bodies: the photo limit from config (plus a little room so
+    // the studio, not the framework, answers "too large"), and the artist fix limit.
+    let photo_limit = DefaultBodyLimit::max(state.studio.config().max_photo_bytes + 1);
+    let fix_limit = DefaultBodyLimit::max(pet_studio::worker::MAX_ART_BYTES + 1);
     let routes = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/v1/age-gate", post(age_gate::check))
@@ -51,11 +55,50 @@ pub fn router(state: AppState) -> Router {
             post(sessions::login).delete(sessions::logout_everywhere),
         )
         .route("/v1/sessions/current", delete(sessions::logout))
+        .route(
+            "/v1/studio/pets/{pet_id}/photos",
+            post(studio::upload_photo).layer(photo_limit),
+        )
+        .route(
+            "/v1/studio/photos/{photo_id}",
+            get(studio::photo).delete(studio::delete_photo),
+        )
+        .route(
+            "/v1/studio/pets/{pet_id}/paintings",
+            post(studio::start_painting),
+        )
+        .route(
+            "/v1/studio/jobs/{job_id}",
+            get(studio::job).delete(studio::delete_job),
+        )
+        .route("/v1/studio/jobs/{job_id}/answer", post(studio::answer))
+        .route("/v1/studio/jobs/{job_id}/retry", post(studio::retry))
+        .route(
+            "/v1/studio/jobs/{job_id}/likeness-check",
+            post(studio::request_likeness),
+        )
+        // The internal review page (F-04): off the public /v1 path, artist role required.
+        .route("/internal/studio/queue", get(artist::queue))
+        .route("/internal/studio/queue/claim", post(artist::claim))
+        .route("/internal/studio/jobs/{job_id}", get(artist::job))
+        .route(
+            "/internal/studio/jobs/{job_id}/fix",
+            put(artist::upload_fix).layer(fix_limit),
+        )
+        .route(
+            "/internal/studio/jobs/{job_id}/release",
+            post(artist::release),
+        )
+        .route(
+            "/internal/studio/jobs/{job_id}/return",
+            post(artist::return_check),
+        )
         .fallback(|| async { ApiError::NotFound })
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         // Logs method, path, status and latency at INFO for every request (a record of sign-in
-        // attempts), never headers or bodies, so no tokens or personal data. Paths carry at most a
-        // consent request id, which is not personal data.
+        // attempts), never headers or bodies, so no tokens, photos or personal data. Paths carry at
+        // most random ids (consent request, pet, photo, job), which are not personal data; signed
+        // media links are only ever in response bodies, never logged.
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(

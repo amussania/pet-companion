@@ -18,6 +18,7 @@ anyhow = { workspace = true }
 axum = { workspace = true }
 pet-accounts = { workspace = true }
 pet-db = { workspace = true }
+pet-studio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -31,6 +32,7 @@ uuid = { workspace = true }
 [dev-dependencies]
 http-body-util = { workspace = true }
 pet-accounts = { workspace = true, features = ["test-support"] }
+pet-studio = { workspace = true, features = ["test-support"] }
 sqlx = { workspace = true }
 tower = { workspace = true }
 

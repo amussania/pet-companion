@@ -111,10 +111,12 @@ impl ConsentMailer for NoConsentMailer {
     }
 }
 
-/// Object store for M2, where no module writes objects yet: there is nothing to delete.
+/// Object store while no module writes objects in production: there is nothing to delete.
 ///
-// QC-NOTE: M3 (pet-studio) writes the first objects. The S3 adapter for this trait must land in
-// the same change, before any object is written; until then this is truthful, not a shortcut.
+// QC-NOTE: M3 (pet-studio) is the first module that writes objects, but its production media store
+// is pet_studio::ports::NoMediaStoreYet, which refuses every upload, so this stays truthful. The
+// S3 adapter must implement this trait and pet_studio::ports::MediaStore together, in one change,
+// before production writes any object. Tests use pet_studio::testing::MemoryMedia for both.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NoObjectsWrittenYet;
 

@@ -9,6 +9,11 @@ use pet_accounts::ports::{NoCacheYet, NoConsentMailer, NoObjectsWrittenYet, NoPa
 use pet_accounts::{Accounts, Ports};
 use pet_api::config::ApiConfig;
 use pet_api::{AppState, account_data_sources, copy, router};
+use pet_studio::gemini::{GeminiApiKey, GeminiArtGenerator};
+use pet_studio::ports::{
+    MediaStore, NoBillingYet, NoJobQueueYet, NoLikenessPaymentsYet, NoMediaStoreYet,
+};
+use pet_studio::{Studio, StudioPorts};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,6 +31,10 @@ async fn main() -> anyhow::Result<()> {
 
     copy::check().map_err(|e| anyhow::anyhow!("{e}"))?;
     let config = ApiConfig::from_env(|k| std::env::var(k).ok())?;
+    // The Gemini API key: read once, here, from GEMINI_API_KEY and nowhere else (AV, 2026-12-21).
+    // Missing or empty stops the service with a message that names the variable, never a value.
+    let gemini_key = GeminiApiKey::from_env(|k| std::env::var(k).ok())?;
+    let generator = GeminiArtGenerator::new(gemini_key)?;
     let pool = pet_db::connect(&config.database_url, config.db_max_connections).await?;
 
     // QC-NOTE: M2 production ports. The parent verifier and consent mailer are not chosen yet, so
@@ -37,16 +46,34 @@ async fn main() -> anyhow::Result<()> {
         objects: Arc::new(NoObjectsWrittenYet),
         cache: Arc::new(NoCacheYet),
     };
+    // QC-NOTE: M3 production studio ports. No S3 or SQS adapter exists yet (no AWS credentials;
+    // CLAUDE.md s9), so uploads and new jobs are refused ("not available") and nothing is written;
+    // billing (M8) is absent, so no likeness check is unlocked and no plan repaint is granted.
+    // Only the Gemini generator is real, and no job reaches it until the queue exists.
+    let media: Arc<dyn MediaStore> = Arc::new(NoMediaStoreYet);
+    let studio_ports = StudioPorts {
+        media: media.clone(),
+        queue: Arc::new(NoJobQueueYet),
+        generator: Arc::new(generator),
+        likeness: Arc::new(NoLikenessPaymentsYet),
+        plans: Arc::new(NoBillingYet),
+    };
     let accounts = Arc::new(
         Accounts::new(
-            pool,
+            pool.clone(),
             config.accounts.clone(),
             Arc::new(SystemClock),
             ports,
-            account_data_sources(),
+            account_data_sources(media, config.studio.export_link_ttl),
         )
         .await?,
     );
+    let studio = Arc::new(Studio::new(
+        pool,
+        config.studio.clone(),
+        Arc::new(SystemClock),
+        studio_ports,
+    ));
 
     let purger = Arc::clone(&accounts);
     tokio::spawn(async move {
@@ -68,7 +95,7 @@ async fn main() -> anyhow::Result<()> {
         .await
         .with_context(|| format!("could not listen on {}", config.bind_addr))?;
     tracing::info!(addr = %config.bind_addr, "pet-api listening");
-    axum::serve(listener, router(AppState { accounts }))
+    axum::serve(listener, router(AppState { accounts, studio }))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })

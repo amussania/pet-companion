@@ -105,7 +105,24 @@ async fn every_table_linked_to_an_account_is_owned_by_a_source(pool: PgPool) {
 /// Puts rows for one account into every table a source owns. A module that adds a source adds
 /// its own rows here; the test below fails until it does.
 async fn seed_every_source(app: &TestApp, email: &str, parent: &str) -> String {
-    let (_, token) = app.minor_with_consent(email, parent).await;
+    let (account_id, token) = app.minor_with_consent(email, parent).await;
+    // Pet studio (M3): a photo, a painting, a likeness check, the artist role and an audit line.
+    app.likeness.set(Some(pet_studio::ports::Unlock::Grant));
+    let (_, _, job) = app.painted(&token, "home").await;
+    let opt_in = app
+        .call(
+            Method::POST,
+            &format!("/v1/studio/jobs/{job}/likeness-check"),
+            Some(&token),
+            None,
+        )
+        .await;
+    assert_eq!(opt_in.status, StatusCode::CREATED, "{}", opt_in.body);
+    app.make_artist(&account_id).await;
+    let listed = app
+        .call(Method::GET, "/internal/studio/queue", Some(&token), None)
+        .await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.body);
     // A second session, so sessions holds more than the sign-up one.
     let second = app
         .call(

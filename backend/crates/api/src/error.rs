@@ -6,6 +6,7 @@ use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use pet_accounts::AccountsError;
+use pet_studio::StudioError;
 use serde::Serialize;
 
 /// An error response.
@@ -17,6 +18,17 @@ pub enum ApiError {
     NotFound,
     /// From the accounts module.
     Accounts(AccountsError),
+    /// From the pet studio.
+    Studio(StudioError),
+}
+
+impl From<StudioError> for ApiError {
+    fn from(e: StudioError) -> Self {
+        match e {
+            StudioError::Invalid(field) => Self::InvalidRequest(Some(field)),
+            other => Self::Studio(other),
+        }
+    }
 }
 
 impl From<AccountsError> for ApiError {
@@ -115,7 +127,91 @@ impl ApiError {
                     "error.server",
                 ),
             },
+            Self::Studio(e) => studio_parts(e),
         }
+    }
+}
+
+fn studio_parts(e: &StudioError) -> (StatusCode, &'static str, &'static str) {
+    use StudioError as S;
+    match e {
+        S::Invalid(_) => (
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "error.invalid_request",
+        ),
+        S::NotFound => (StatusCode::NOT_FOUND, "not_found", "error.not_found"),
+        S::PhotoTooLarge => (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "photo_too_large",
+            "error.photo_too_large",
+        ),
+        S::UnsupportedImage => (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "photo_type",
+            "error.photo_type",
+        ),
+        S::TooManyPhotos => (
+            StatusCode::CONFLICT,
+            "too_many_photos",
+            "error.too_many_photos",
+        ),
+        S::PetLimitReached => (
+            StatusCode::CONFLICT,
+            "pet_paintings_limit",
+            "error.pet_paintings_limit",
+        ),
+        S::FirstPaintingUsed => (
+            StatusCode::CONFLICT,
+            "first_painting_made",
+            "error.first_painting_made",
+        ),
+        S::TweakRepaintsUsed => (
+            StatusCode::CONFLICT,
+            "tweak_repaints_used",
+            "error.tweak_repaints_used",
+        ),
+        S::RepaintLimitReached => (StatusCode::CONFLICT, "repaint_limit", "error.repaint_limit"),
+        S::NotReady => (
+            StatusCode::CONFLICT,
+            "painting_not_ready",
+            "error.painting_not_ready",
+        ),
+        S::AlreadyAnswered => (
+            StatusCode::CONFLICT,
+            "already_answered",
+            "error.already_answered",
+        ),
+        S::CannotRetry => (StatusCode::CONFLICT, "cannot_retry", "error.cannot_retry"),
+        S::LikenessAlreadyRequested => (
+            StatusCode::CONFLICT,
+            "likeness_already_requested",
+            "error.likeness_already_requested",
+        ),
+        S::LikenessNotUnlocked => (
+            StatusCode::FORBIDDEN,
+            "likeness_not_unlocked",
+            "error.likeness_not_unlocked",
+        ),
+        S::PhotoDeleted => (StatusCode::CONFLICT, "photo_deleted", "error.photo_deleted"),
+        S::NotArtist => (StatusCode::FORBIDDEN, "forbidden", "error.forbidden"),
+        S::QueueEmpty => (StatusCode::NOT_FOUND, "queue_empty", "error.queue_empty"),
+        S::NotClaimed => (StatusCode::CONFLICT, "not_claimed", "error.not_claimed"),
+        S::NoFixUploaded => (
+            StatusCode::CONFLICT,
+            "no_fix_uploaded",
+            "error.no_fix_uploaded",
+        ),
+        S::Unavailable(_) | S::Port { .. } => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "error.unavailable",
+        ),
+        S::Storage(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "server_error",
+            "error.server",
+        ),
     }
 }
 
@@ -124,8 +220,11 @@ impl IntoResponse for ApiError {
         let (status, code, key) = self.parts();
         if status.is_server_error() {
             // Display strings carry no personal data (see AccountsError); nothing from the request is logged.
-            if let Self::Accounts(e) = &self {
-                tracing::error!(code, error = %e, "request failed");
+            // Studio errors carry no personal data, photo contents, URLs or keys either (see StudioError).
+            match &self {
+                Self::Accounts(e) => tracing::error!(code, error = %e, "request failed"),
+                Self::Studio(e) => tracing::error!(code, error = %e, "request failed"),
+                _ => {}
             }
         }
         let field = match &self {
