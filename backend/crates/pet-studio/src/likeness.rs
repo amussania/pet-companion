@@ -9,6 +9,12 @@ use crate::error::StudioError;
 use crate::jobs::PetMode;
 use uuid::Uuid;
 
+// QC-NOTE: placeholder until AV hires artists and measures their fixes (OPEN_QUESTIONS
+// 2026-12-22). No turnaround is promised anywhere until then: nothing reads this into copy or a
+// reply, and a test keeps it empty. AV sets it, and the copy that states it, after measuring.
+/// How long the artist likeness check is promised to take (F-04). `None`: no promise is made.
+pub const LIKENESS_TURNAROUND_PROMISE: Option<std::time::Duration> = None;
+
 /// A likeness check that entered the queue.
 #[derive(Debug, Clone, Copy)]
 pub struct LikenessRequested {
@@ -66,5 +72,15 @@ impl Studio {
             entry_id: entry.id,
             mode: PetMode::parse(&job.pet_mode),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LIKENESS_TURNAROUND_PROMISE;
+
+    #[test]
+    fn no_turnaround_is_promised_until_av_measures_one() {
+        assert_eq!(LIKENESS_TURNAROUND_PROMISE, None);
     }
 }

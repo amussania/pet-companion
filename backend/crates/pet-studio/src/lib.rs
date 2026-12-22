@@ -47,7 +47,7 @@ pub use artist::{ArtistJobView, QueueEntry};
 pub use config::StudioConfig;
 pub use error::StudioError;
 pub use jobs::{JobView, LikenessView, NewPainting, PetMode};
-pub use likeness::LikenessRequested;
+pub use likeness::{LIKENESS_TURNAROUND_PROMISE, LikenessRequested};
 pub use own_data::StudioTables;
 pub use photos::{PhotoView, UploadedPhoto};
 pub use service::{Studio, StudioPorts};
