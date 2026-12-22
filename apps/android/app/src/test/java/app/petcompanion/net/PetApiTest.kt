@@ -30,16 +30,19 @@ class PetApiTest {
             assertEquals("2012-04-01", body(net.calls[0]).getString("birth_date"))
         }
 
+    /** Android's own JSONObject has no public keySet. */
+    private fun namesIn(json: JSONObject): Set<String> = json.keys().asSequence().toSet()
+
     /** The backend refuses unknown fields, so consent is sent only when there is one. */
     @Test
     fun signUpSendsOnlyWhatTheBackendKnows() =
         runBlocking {
             val net = FakeTransport(201 to """{"token":"t"}""", 201 to """{"token":"t"}""")
             api(net).signUp("a@b.example", "a long password", "1990-01-01", null)
-            assertEquals(setOf("email", "password", "birth_date"), body(net.calls[0]).keySet())
+            assertEquals(setOf("email", "password", "birth_date"), namesIn(body(net.calls[0])))
             api(net).signUp("a@b.example", "a long password", "2012-01-01", ConsentClaim("id", "claim"))
             val consent = body(net.calls[1]).getJSONObject("parental_consent")
-            assertEquals(setOf("request_id", "claim_secret"), consent.keySet())
+            assertEquals(setOf("request_id", "claim_secret"), namesIn(consent))
         }
 
     @Test

@@ -73,6 +73,12 @@ sealed interface Screen {
     ) : Screen
 
     data object Delete : Screen
+
+    /** Removing the pet from this phone only, with or without an account. */
+    data object RemoveHere : Screen
+
+    /** Everything was to be removed, but some files on this phone are still here. */
+    data object PhoneLeft : Screen
 }
 
 /** A short line under the current screen. */
@@ -114,6 +120,8 @@ data class Ui(
     val painting: PaintingJob? = null,
     val settings: CareSettings? = null,
     val signedIn: Boolean = false,
+    /** The screen settings were opened from, and go back to. */
+    val settingsBack: Screen = Screen.Room,
 )
 
 /** Holds [Ui] and runs one piece of work at a time, so a double tap never does a thing twice. */

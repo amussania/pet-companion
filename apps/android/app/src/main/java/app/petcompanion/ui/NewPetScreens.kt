@@ -36,19 +36,26 @@ fun NewPetScreens(
     when (screen) {
         is Screen.NamePet -> NamePet(graph, ui, pet, note)
         is Screen.Quiz -> Quiz(graph, ui, screen, pet, note)
-        else -> ChooseMode(graph)
+        else -> ChooseMode(graph, ui, note)
     }
 }
 
 /** Two equal choices. Neither is picked for the person (X-04). */
 @Composable
-private fun ChooseMode(graph: AppGraph) {
-    Page(line(R.string.app_mode_title)) {
+private fun ChooseMode(
+    graph: AppGraph,
+    ui: Ui,
+    note: String?,
+) {
+    Page(line(R.string.app_mode_title), note) {
         Words(line(R.string.app_mode_body))
         MainButton(line(R.string.app_mode_home)) { graph.model.chooseMode(PetMode.HOME) }
         Words(line(R.string.app_mode_home_body))
         MainButton(line(R.string.app_mode_forever)) { graph.model.chooseMode(PetMode.FOREVER) }
         Words(line(R.string.app_mode_forever_body))
+        // Signed in rather than signed up: there may be a pet on another phone.
+        if (ui.draft.birthDate.isEmpty()) Words(line(R.string.app_mode_other_phone))
+        QuietButton(line(R.string.app_room_settings), enabled = !ui.busy) { graph.settings.open(Screen.Mode) }
     }
 }
 

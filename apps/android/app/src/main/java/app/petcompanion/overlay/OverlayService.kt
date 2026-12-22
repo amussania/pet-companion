@@ -103,8 +103,12 @@ class OverlayService : Service() {
                 stopSelf()
                 return@launch
             }
-            // After a restart the first notice had no name on it yet.
-            goToForeground()
+            if (shared.settings.onlyPhoneLeft) {
+                stopSelf()
+                return@launch
+            }
+            // Keeps the notice right: the pet's name after a restart, and whether it is resting.
+            launch { shared.pets.card.collect { goToForeground() } }
             // One pet, one place: while this app is in front, the pet is in its room.
             combine(screenOn, shared.roomVisible) { on, room -> on && !room }.collectLatest { visible ->
                 if (!visible) {

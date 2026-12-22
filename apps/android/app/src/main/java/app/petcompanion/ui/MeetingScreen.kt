@@ -22,8 +22,10 @@ import app.petcompanion.AppGraph
 import app.petcompanion.R
 import app.petcompanion.core.FirstMeetingPlan
 import app.petcompanion.core.PetCard
+import app.petcompanion.flow.Screen
 import app.petcompanion.flow.Ui
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How many times the first meeting has been started when the screen opens: once, or not at all. */
 fun startsAtOpen(plan: FirstMeetingPlan): Int = if (plan.autoplay) 1 else 0
@@ -42,7 +44,13 @@ fun MeetingScreen(
     LaunchedEffect(card.id) { graph.model.prepareMeeting() }
     val plan = ui.meeting
     Page(lineFor("app.reveal.title.${card.modeCode}", card.name), note) {
-        if (plan != null) Meeting(graph, ui, card, plan)
+        if (plan != null) {
+            Meeting(graph, ui, card, plan)
+        } else if (note != null) {
+            MainButton(line(R.string.app_common_try_again)) { graph.scope.launch { graph.model.prepareMeeting() } }
+        }
+        // Nobody has to watch this first to leave or to delete everything (rule 10).
+        QuietButton(line(R.string.app_room_settings), enabled = !ui.busy) { graph.settings.open(Screen.Meeting) }
     }
 }
 

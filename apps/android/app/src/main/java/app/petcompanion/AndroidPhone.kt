@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import app.petcompanion.flow.Phone
 import app.petcompanion.overlay.OverlayService
+import app.petcompanion.reminders.Notices
 import app.petcompanion.reminders.ReminderScheduler
 
 /** The real phone behind [Phone]. */
@@ -24,6 +25,8 @@ class AndroidPhone(
     override fun hideOverlay() = OverlayService.stop(app)
 
     override suspend fun planReminders() = reminders.plan()
+
+    override fun clearReminder() = Notices(app).clearReminder()
 
     override fun cancelReminders() = reminders.cancel()
 }

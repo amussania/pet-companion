@@ -44,6 +44,7 @@ class ReminderReceiver : BroadcastReceiver() {
         context: Context,
         graph: AppGraph,
     ) {
+        if (graph.settings.onlyPhoneLeft) return
         val card = graph.pets.refresh()
         // Claiming counts it, so never claim one nobody could see.
         if (card != null && mayNotify(context)) {
@@ -57,8 +58,12 @@ class ReminderReceiver : BroadcastReceiver() {
         context: Context,
         graph: AppGraph,
     ) {
-        Notices(context).clearReminder()
+        val notices = Notices(context)
+        notices.clearReminder()
+        if (graph.settings.onlyPhoneLeft) return
+        val card = graph.pets.refresh() ?: return
         graph.pets.send(PetEvent.NudgeDone)
+        notices.thank(card)
     }
 
     companion object {
@@ -80,7 +85,10 @@ class BootReceiver : BroadcastReceiver() {
         if (!known) return
         val graph = context.graph
         finishLater(graph) {
-            if (graph.pets.refresh() != null) {
+            if (graph.settings.onlyPhoneLeft) {
+                // The person asked for everything to go. Finish that, and bring nothing back.
+                graph.settings.finishErasing()
+            } else if (graph.pets.refresh() != null) {
                 graph.reminders.plan()
                 graph.settings.resumeOverlay()
             }

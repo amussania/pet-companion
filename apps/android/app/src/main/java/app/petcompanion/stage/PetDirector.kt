@@ -97,6 +97,11 @@ class PetDirector(
         sendDropAt(spot ?: stage.here)
     }
 
+    /** Puts the pet down at its own spot if it is being held. */
+    fun letGo() {
+        if (held) dropAtHome()
+    }
+
     /** The screen changed shape: put the pet back at its spot. */
     fun screenChanged() {
         ball = null

@@ -36,8 +36,9 @@ fun PetScreens(
     val card by graph.pets.card.collectAsState()
     val pet = named(ui, card)
     val note = wordsOf(ui.note, pet.name, pet.modeCode)
-    val back = backFrom(ui.screen)
-    BackHandler(enabled = back != null && !ui.busy) { if (back != null) graph.ui.go(back) }
+    val back = backFrom(ui.screen, ui.settingsBack)
+    // While something is on its way, back waits instead of leaving the app.
+    BackHandler(enabled = back != null) { if (back != null && !ui.busy) graph.ui.go(back) }
     when (val screen = ui.screen) {
         is Screen.Loading -> {
             Words(line(R.string.app_common_working))
@@ -46,6 +47,7 @@ fun PetScreens(
         is Screen.Broken -> {
             Page(line(R.string.app_name), line(R.string.app_error_storage)) {
                 MainButton(line(R.string.app_common_try_again), enabled = !ui.busy) { graph.model.start() }
+                QuietButton(line(R.string.app_room_settings), enabled = !ui.busy) { graph.settings.open(Screen.Broken) }
             }
         }
 
@@ -77,8 +79,8 @@ fun PetScreens(
             PermissionScreens(graph, screen, pet, returns)
         }
 
-        is Screen.Settings, is Screen.Away, is Screen.Delete -> {
-            SettingsScreens(graph, ui, screen, pet, note)
+        is Screen.Settings, is Screen.Away, is Screen.Delete, is Screen.RemoveHere, is Screen.PhoneLeft -> {
+            SettingsScreens(graph, ui, card, pet, note)
         }
     }
 }

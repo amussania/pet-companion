@@ -38,6 +38,9 @@ class OverlayPet(
         val card = graph.pets.card.value ?: return false
         val drawn = graph.animators(context).animatorFor(card.templateId)
         val windows = WindowStage(context, drawn)
+        // Start at the spot the core last named, and stay unseen until there is something to show.
+        graph.pets.shown.value?.let { windows.placeAt(windows.size.fromThousandths(it.view.spotX.toInt(), it.view.spotY.toInt())) }
+        drawn.view.visibility = View.INVISIBLE
         if (!windows.open()) {
             drawn.release()
             return false
@@ -125,8 +128,9 @@ class OverlayPet(
         }
     }
 
+    /** On the app's own scope: a drop on the "send home" sign must arrive although this stops. */
     private fun tell(event: PetEvent) {
-        scope.launch { graph.pets.send(event) }
+        graph.scope.launch { graph.pets.send(event) }
     }
 
     /** The phone was turned or resized. */
@@ -140,6 +144,8 @@ class OverlayPet(
 
     /** Takes every window away but stays ready. */
     fun hide() {
+        // The screen went off, or the app was opened, with the pet still in the hand.
+        director?.letGo()
         showing?.cancel()
         showing = null
         bar?.hide()

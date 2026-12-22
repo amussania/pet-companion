@@ -76,7 +76,8 @@ class QuickBar(
         val column = LinearLayout(context)
         column.orientation = LinearLayout.VERTICAL
         column.background = softBackground(windows.px(16).toFloat())
-        for (treat in treats()) {
+        // Treats are there only if the person has feeding on (F-13).
+        for (treat in if (card.feeding) treats() else emptyList()) {
             column.addView(button(Copy.text(context, "treat.$treat", card.name)) { tell(PetEvent.Fed) })
         }
         column.addView(button(line(R.string.app_room_ball), throwBall))

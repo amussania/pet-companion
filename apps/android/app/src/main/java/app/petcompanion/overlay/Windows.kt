@@ -44,12 +44,19 @@ class Windows(
             false
         }
 
-    /** Moves a window, if it is still there. */
+    /**
+     * Moves a window, if it is still there. A window just added counts, although Android only
+     * attaches its view on the next frame.
+     */
     fun update(
         view: View,
         params: LayoutParams,
     ) {
-        if (view.isAttachedToWindow) manager.updateViewLayout(view, params)
+        try {
+            manager.updateViewLayout(view, params)
+        } catch (_: IllegalArgumentException) {
+            // Not added yet, or already gone. The new place is kept in params.
+        }
     }
 
     /** Takes a window away. */

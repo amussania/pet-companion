@@ -18,6 +18,7 @@ class AppModel(
     private val session: SessionStore,
     private val phone: Phone,
     private val settings: SettingsModel,
+    private val lookAtPainting: () -> Unit = {},
 ) {
     /** Opens the core and picks the first screen. */
     fun start() {
@@ -29,7 +30,15 @@ class AppModel(
                 }
                 val card = pets.refresh()
                 ui.change { it.copy(signedIn = session.token != null) }
-                ui.go(firstScreen(card, session.token != null))
+                val first = firstScreen(card, session.token != null)
+                val waiting = if (first == Screen.Welcome) waitingDraft(session.waitingConsent) else null
+                if (waiting == null) {
+                    ui.go(first)
+                } else {
+                    ui.change { it.copy(draft = waiting) }
+                    ui.go(Screen.Parent)
+                    ui.say(Note.Line(R.string.app_parent_sent))
+                }
                 cameToFront()
                 phone.planReminders()
             } catch (_: PetException) {
@@ -40,6 +49,7 @@ class AppModel(
 
     /** The app came to the front. The core says good morning if this is the first time today (F-12). */
     suspend fun cameToFront() {
+        lookAtPainting()
         if (pets.card.value?.met != true) return
         pets.send(PetEvent.Unlocked)
         try {
@@ -97,15 +107,16 @@ class AppModel(
         }
     }
 
-    /** Asks the core how the first meeting goes (F-01). It never plays by itself in Forever mode. */
-    fun prepareMeeting() {
-        ui.run {
-            try {
-                val plan = pets.ask { core, _ -> core.firstMeeting() }
-                ui.change { it.copy(meeting = plan) }
-            } catch (_: PetException) {
-                ui.say(Note.Line(R.string.app_error_storage))
-            }
+    /**
+     * Asks the core how the first meeting goes (F-01). It never plays by itself in Forever mode.
+     * This does not wait for other work, so the screen is never left without its button.
+     */
+    suspend fun prepareMeeting() {
+        try {
+            val plan = pets.ask { core, _ -> core.firstMeeting() }
+            ui.change { it.copy(meeting = plan) }
+        } catch (_: PetException) {
+            ui.say(Note.Line(R.string.app_error_storage))
         }
     }
 
@@ -136,8 +147,11 @@ fun firstScreen(
         else -> Screen.Room
     }
 
-/** Where the back button leads, or null to leave the app. */
-fun backFrom(screen: Screen): Screen? =
+/** Where the back button leads, or null to leave the app. [settingsBack] is where settings were opened. */
+fun backFrom(
+    screen: Screen,
+    settingsBack: Screen = Screen.Room,
+): Screen? =
     when (screen) {
         is Screen.AgeGate, is Screen.MinorClosed -> Screen.Welcome
         is Screen.Parent -> Screen.AgeGate
@@ -149,7 +163,8 @@ fun backFrom(screen: Screen): Screen? =
         is Screen.Overlay -> screen.then
         is Screen.Notifications -> screen.then
         is Screen.Battery -> screen.then
-        is Screen.Settings -> Screen.Room
+        is Screen.Settings -> settingsBack
         is Screen.Away, is Screen.Delete -> Screen.Settings
+        is Screen.RemoveHere -> Screen.Delete
         else -> null
     }

@@ -20,6 +20,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.4.0"
+        // The core is built for these two only, so a 32-bit phone is never offered an app that
+        // cannot start on it (docs/OPEN_QUESTIONS.md).
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("String", "API_BASE_URL", "\"$petApiBaseUrl\"")
     }
 
@@ -56,10 +59,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // JNA loads libpet_ffi.so for the UniFFI Kotlin bindings (Apache-2.0 / LGPL-2.1 dual licence, Apache chosen).
-    implementation("net.java.dev.jna:jna:5.15.0@aar")
+    // 5.17 or newer: its own library must load on phones with 16 KB memory pages.
+    implementation("net.java.dev.jna:jna:5.17.0@aar")
 
     // Tests only. JUnit 4 is EPL-1.0 and org.json is public domain; neither ships in the app.
     testImplementation("junit:junit:4.13.2")

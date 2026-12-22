@@ -4,6 +4,7 @@ import android.content.Context
 import app.petcompanion.anim.PetAnimators
 import app.petcompanion.anim.PlaceholderPetView
 import app.petcompanion.core.PetCore
+import app.petcompanion.core.eraseDataDir
 import app.petcompanion.flow.AccountModel
 import app.petcompanion.flow.AppModel
 import app.petcompanion.flow.Phone
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 
@@ -41,6 +43,7 @@ class AppGraph(
             open = { now -> PetCore.open(File(app.filesDir, "pet").path, now) },
             clock = { phoneMoment(app) },
             worker = Dispatchers.IO.limitedParallelism(1),
+            eraseFiles = { eraseDataDir(File(app.filesDir, "pet").path) },
         )
 
     /** Soft vibrations. */
@@ -66,7 +69,7 @@ class AppGraph(
     val settings = SettingsModel(ui, api, pets, session, phone)
 
     /** Moving between screens. */
-    val model = AppModel(ui, pets, session, phone, settings)
+    val model = AppModel(ui, pets, session, phone, settings) { scope.launch { studio.lookQuietly() } }
 
     /** An animator for a body template. [context] is a screen's or a window's own context. */
     fun animators(context: Context) =

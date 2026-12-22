@@ -52,7 +52,9 @@ class StageTest {
     fun theFavouriteSpotSurvivesATripThroughThousandths() {
         for (x in 0..1_000 step 40) {
             val point = screen.fromThousandths(x, 1_000 - x)
-            assertEquals(StagePoint(x, 1_000 - x), screen.toThousandths(point))
+            // To the pixel. The thousandths themselves may round by one on a narrow screen.
+            val saved = screen.toThousandths(point)
+            assertEquals(point, screen.fromThousandths(saved.x, saved.y))
         }
     }
 
@@ -130,5 +132,17 @@ class StageTest {
         director.carry(-500, 500)
         director.dropAtHome()
         assertEquals(PetEvent.Dropped(880u, 600u), sent.last())
+    }
+
+    /** The screen can go off with the pet in the hand: it is put down where it lives. */
+    @Test
+    fun aHeldPetIsPutDownWhenItsWindowCloses() {
+        director.letGo()
+        assertTrue(sent.isEmpty())
+        director.pickUp()
+        director.letGo()
+        director.letGo()
+        assertEquals(2, sent.size)
+        assertTrue(sent[1] is PetEvent.Dropped)
     }
 }

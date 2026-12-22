@@ -1,9 +1,12 @@
 package app.petcompanion.flow
 
 import app.petcompanion.R
+import app.petcompanion.net.ConsentClaim
 import app.petcompanion.net.PetApi
 import app.petcompanion.net.Reply
 import app.petcompanion.session.SessionStore
+import org.json.JSONException
+import org.json.JSONObject
 import java.time.DateTimeException
 import java.time.LocalDate
 
@@ -23,6 +26,25 @@ fun birthDate(
     }
 }
 
+/** What has to outlive the app while a parent answers: only the birth date and the claim. */
+fun packConsent(draft: Draft): String? {
+    val consent = draft.consent ?: return null
+    val kept = JSONObject().put("birth_date", draft.birthDate).put("request_id", consent.requestId)
+    return kept.put("claim_secret", consent.secret).toString()
+}
+
+/** The sign-up that was waiting for a parent, or null if there is none. */
+fun waitingDraft(kept: String?): Draft? {
+    if (kept == null) return null
+    return try {
+        val was = JSONObject(kept)
+        val consent = ConsentClaim(was.getString("request_id"), was.getString("claim_secret"))
+        Draft(birthDate = was.getString("birth_date"), consent = consent)
+    } catch (_: JSONException) {
+        null
+    }
+}
+
 /** Sign-up and sign-in. The age gate always comes before an account (rule 11). */
 class AccountModel(
     private val ui: UiStore,
@@ -38,6 +60,7 @@ class AccountModel(
         ui.run {
             val reply = api.ageGate(birthDate)
             if (reply is Reply.Ok) {
+                session.waitingConsent = null
                 ui.change { it.copy(draft = it.draft.copy(birthDate = birthDate, consent = null)) }
                 ui.go(
                     when {
@@ -61,6 +84,7 @@ class AccountModel(
             when (val reply = api.askParent(email.trim())) {
                 is Reply.Ok -> {
                     ui.change { it.copy(draft = it.draft.copy(consent = reply.value)) }
+                    session.waitingConsent = packConsent(ui.now.draft)
                     ui.say(Note.Line(R.string.app_parent_sent))
                 }
 
@@ -100,6 +124,7 @@ class AccountModel(
     ) {
         if (reply is Reply.Ok) {
             session.save(reply.value)
+            session.waitingConsent = null
             ui.change { it.copy(signedIn = true) }
             ui.go(next)
         } else {

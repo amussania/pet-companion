@@ -36,6 +36,7 @@ fun card(
         met = met,
         daysTogether = 3u,
         away = away,
+        feeding = mode == PetMode.HOME,
     )
 
 /** What the core might say to show. */
@@ -75,6 +76,7 @@ class FakeCore(
             dinnerEndMinute = 1350u,
             vibrationOn = true,
             overlayOn = false,
+            feedingOn = true,
         )
 
     override fun artDir(): String = "art"
@@ -106,7 +108,7 @@ class FakeCore(
         card = null
     }
 
-    override fun exportMemories(): String = "{}"
+    override fun exportMemories(): String = if (card == null) throw PetException.NoPet("no pet") else "{}"
 
     override fun finishFirstMeeting(moment: Moment) {
         log += "met"
@@ -125,7 +127,12 @@ class FakeCore(
         log += "painting $jobId"
     }
 
-    override fun pet(): PetCard? = card
+    override fun paintingRemoved(): PetCard {
+        log += "painting removed"
+        return card()
+    }
+
+    override fun pet(moment: Moment): PetCard? = card
 
     override fun saveSettings(settings: CareSettings) {
         saved = settings
@@ -159,6 +166,7 @@ class FakeTransport(
 class FakeSession(
     override var token: String? = "token",
 ) : SessionStore {
+    override var waitingConsent: String? = null
     override var eraseDue = false
 
     override fun save(token: String) {
@@ -167,6 +175,7 @@ class FakeSession(
 
     override fun clear() {
         token = null
+        waitingConsent = null
         eraseDue = false
     }
 }
@@ -191,6 +200,10 @@ class FakePhone(
 
     override suspend fun planReminders() {
         log += "plan"
+    }
+
+    override fun clearReminder() {
+        log += "clear"
     }
 
     override fun cancelReminders() {

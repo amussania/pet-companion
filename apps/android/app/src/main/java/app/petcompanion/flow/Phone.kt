@@ -17,6 +17,9 @@ interface Phone {
     /** Sets the alarm for the next reminder the core planned. */
     suspend fun planReminders()
 
+    /** Takes away a reminder that is still showing. */
+    fun clearReminder()
+
     /** Cancels that alarm. */
     fun cancelReminders()
 }

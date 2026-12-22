@@ -24,12 +24,14 @@ data class Shown(
  * The one way the app reaches the shared Rust core. It passes events in and hands back what the
  * core decided; it never decides anything about the pet itself (CLAUDE.md section 3).
  *
- * [worker] must run one task at a time, so events reach the pet in order.
+ * [worker] must run one task at a time, so events reach the pet in order. [eraseFiles] removes the
+ * pet's files without opening them, for when they cannot be read.
  */
 class PetHost(
     private val open: (Moment) -> PetCoreInterface,
     private val clock: () -> Moment,
     private val worker: CoroutineDispatcher,
+    private val eraseFiles: () -> Unit = {},
 ) {
     private var core: PetCoreInterface? = null
     private var count = 0L
@@ -52,9 +54,9 @@ class PetHost(
 
     /** Reads the pet again. */
     suspend fun refresh(): PetCard? {
-        val now = ask { core, _ -> core.pet() }
-        _card.value = now
-        return now
+        val card = ask { core, now -> core.pet(now) }
+        _card.value = card
+        return card
     }
 
     /** Tells the pet what happened. Returns false if the core could not answer. */
@@ -64,6 +66,8 @@ class PetHost(
                 val view = core.step(event, now)
                 count += 1
                 _shown.value = Shown(view, count)
+                // A rest or a pause may just have ended by itself.
+                if (_card.value?.away != null) _card.value = core.pet(now)
             }
             true
         } catch (_: PetException) {
@@ -105,9 +109,19 @@ class PetHost(
      * removed this throws and can be called again.
      */
     suspend fun eraseEverything() {
-        ask { core, _ -> core.eraseEverything() }
-        withContext(worker) { core = null }
+        withContext(worker) {
+            val ready = core ?: openOrNull()
+            if (ready == null) eraseFiles() else ready.eraseEverything()
+            core = null
+        }
         _shown.value = null
         _card.value = null
     }
+
+    private fun openOrNull(): PetCoreInterface? =
+        try {
+            open(clock())
+        } catch (_: PetException) {
+            null
+        }
 }

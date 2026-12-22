@@ -1,5 +1,6 @@
 package app.petcompanion.flow
 
+import androidx.annotation.StringRes
 import app.petcompanion.R
 import app.petcompanion.core.CareSettings
 import app.petcompanion.core.PetException
@@ -12,8 +13,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /** Settings, and leaving: rest, pause, export and delete, free and simple (rule 10, X-02, F-33). */
 class SettingsModel(
@@ -23,14 +22,20 @@ class SettingsModel(
     private val session: SessionStore,
     private val phone: Phone,
 ) {
-    /** Reads the settings and opens their screen. */
-    fun open() {
+    /**
+     * Opens settings from any screen. Even if the pet cannot be read, export and deletion are
+     * there (rule 10).
+     */
+    fun open(from: Screen = Screen.Room) {
         ui.run {
-            guarded {
-                val now = pets.ask { core, _ -> core.settings() }
-                ui.change { it.copy(settings = now) }
-                ui.go(Screen.Settings)
-            }
+            val now =
+                try {
+                    pets.ask { core, _ -> core.settings() }
+                } catch (_: PetException) {
+                    null
+                }
+            ui.change { it.copy(settings = now, settingsBack = from, signedIn = session.token != null) }
+            ui.go(Screen.Settings)
         }
     }
 
@@ -40,6 +45,7 @@ class SettingsModel(
             guarded {
                 pets.ask { core, _ -> core.saveSettings(changed) }
                 ui.change { it.copy(settings = changed) }
+                pets.refresh()
                 phone.planReminders()
             }
         }
@@ -52,7 +58,8 @@ class SettingsModel(
                 val changed = pets.ask { core, _ -> core.settings() }.copy(overlayOn = on)
                 pets.ask { core, _ -> core.saveSettings(changed) }
                 ui.change { it.copy(settings = changed) }
-                if (on) phone.showOverlay() else phone.hideOverlay()
+                // Not while visits are paused: the pet then comes back when the pause ends (F-33).
+                if (on) resumeOverlay() else phone.hideOverlay()
             }
         }
     }
@@ -65,6 +72,7 @@ class SettingsModel(
         ui.run {
             guarded {
                 pets.beginAway(kind, days)
+                phone.clearReminder()
                 // A paused pet is not on the screen, so its window and its notice go too.
                 if (kind == PAUSE) phone.hideOverlay()
                 ui.go(Screen.Room)
@@ -108,39 +116,59 @@ class SettingsModel(
         }
     }
 
-    /** Writes everything we keep into one file the person chose (X-02). */
+    /**
+     * Writes everything we keep into one file the person chose (X-02), photos and paintings
+     * included: links to them would stop working. The note says plainly if something is missing.
+     */
     fun export(open: () -> OutputStream?) {
-        ui.run {
+        ui.run { ui.say(Note.Line(exportTo(open))) }
+    }
+
+    private suspend fun exportTo(open: () -> OutputStream?): Int {
+        var unreadable = false
+        val memories =
             try {
-                val memories = pets.ask { core, _ -> core.exportMemories() }
-                val account = (api.exportAccount() as? Reply.Ok)?.value
-                val painting = pets.card.value?.artPath?.let(::File)
+                pets.ask { core, _ -> core.exportMemories() }
+            } catch (_: PetException.NoPet) {
+                null
+            } catch (_: PetException) {
+                unreadable = true
+                null
+            }
+        val account = (api.exportAccount() as? Reply.Ok)?.value
+        if (memories == null && account == null) return R.string.app_export_failed
+        val painting = pets.card.value?.artPath?.let(::File)
+        return try {
+            val whole =
                 withContext(Dispatchers.IO) {
                     val out = open() ?: throw IOException("no file to write to")
-                    out.use { writeExport(it, memories, account, painting) }
+                    out.use { stream ->
+                        writeExport(stream, memories, account, painting) { url -> (api.download(url) as? Reply.Ok)?.value }
+                    }
                 }
-                ui.say(Note.Line(if (account == null) R.string.app_export_phone_only else R.string.app_export_saved))
-            } catch (_: PetException) {
-                ui.say(Note.Line(R.string.app_export_failed))
-            } catch (_: IOException) {
-                ui.say(Note.Line(R.string.app_export_failed))
-            } catch (_: SecurityException) {
-                ui.say(Note.Line(R.string.app_export_failed))
+            when {
+                account == null -> R.string.app_export_phone_only
+                unreadable || !whole -> R.string.app_export_partial
+                else -> R.string.app_export_saved
             }
+        } catch (_: IOException) {
+            R.string.app_export_failed
+        } catch (_: SecurityException) {
+            R.string.app_export_failed
         }
     }
 
     /**
      * Deletes everything for good, after the person read that it can't be undone and typed their
-     * password. The account goes first: if the backend cannot be reached or says no, nothing is
-     * deleted anywhere and the screen says so.
+     * password. The account goes first. If the backend says no, nothing is deleted anywhere. If no
+     * answer came back, we cannot know, and the screen says that too.
      */
     fun deleteEverything(password: String) {
         ui.run {
             when (val reply = api.deleteAccount(password)) {
                 is Reply.Ok -> {
                     session.eraseDue = true
-                    finishErasing()
+                    finishErasing(R.string.account_deleted)
                 }
 
                 is Reply.Refused -> {
@@ -148,33 +176,47 @@ class SettingsModel(
                 }
 
                 is Reply.Offline -> {
-                    ui.say(Note.Line(R.string.app_delete_failed))
+                    ui.say(Note.Line(R.string.app_delete_unsure))
                 }
             }
         }
     }
 
-    /** Tries again to remove what is left on this phone after the account was deleted. */
+    /**
+     * Removes the pet from this phone only, with no password and no connection needed: for someone
+     * who cannot sign in, or whose account is already gone (rule 10).
+     */
+    fun removeFromPhone() {
+        ui.run {
+            if (session.token != null) api.signOut()
+            session.eraseDue = true
+            finishErasing()
+        }
+    }
+
+    /** Tries again to remove what is left on this phone. */
     fun retryErasing() {
         ui.run { finishErasing() }
     }
 
-    /** Removes the pet, the whole database file and the paintings from this phone. */
-    suspend fun finishErasing() {
+    /** Removes the pet, the whole database file and the paintings from this phone, then says [done]. */
+    suspend fun finishErasing(
+        @StringRes done: Int = R.string.app_remove_here_done,
+    ) {
         phone.hideOverlay()
         phone.cancelReminders()
+        phone.clearReminder()
         try {
             pets.eraseEverything()
             session.clear()
-            ui.change { Ui(screen = Screen.Welcome, busy = it.busy, note = Note.Line(R.string.account_deleted)) }
+            ui.change { Ui(screen = Screen.Welcome, busy = it.busy, note = Note.Line(done)) }
         } catch (_: PetException) {
             // eraseDue stays set, so this is also tried the next time the app opens.
-            ui.go(Screen.Delete)
-            ui.say(Note.Line(R.string.app_delete_phone_left))
+            ui.go(Screen.PhoneLeft)
         }
     }
 
-    /** Whether only this phone's files are left to remove. */
+    /** Whether everything is to be removed but some of this phone's files are still here. */
     val onlyPhoneLeft: Boolean get() = session.eraseDue
 
     private suspend fun guarded(work: suspend () -> Unit) {
@@ -187,39 +229,5 @@ class SettingsModel(
 
     private companion object {
         const val PAUSE = "pause"
-    }
-}
-
-/** One ZIP with the pet's memories, the account's data if we could get it, and the painting. */
-fun writeExport(
-    out: OutputStream,
-    memories: String,
-    account: ByteArray?,
-    painting: File?,
-) {
-    val zip = ZipOutputStream(out)
-    zip.putNextEntry(ZipEntry("pet.json"))
-    zip.write(memories.toByteArray())
-    zip.closeEntry()
-    if (account != null) {
-        zip.putNextEntry(ZipEntry("account.json"))
-        zip.write(account)
-        zip.closeEntry()
-    }
-    if (painting?.isFile == true) {
-        zip.putNextEntry(ZipEntry("painting.${imageEnding(painting)}"))
-        painting.inputStream().use { it.copyTo(zip) }
-        zip.closeEntry()
-    }
-    zip.finish()
-}
-
-/** The file ending for an image, read from its first bytes. */
-fun imageEnding(image: File): String {
-    val start = image.inputStream().use { stream -> ByteArray(4).also { stream.read(it) } }
-    return when {
-        start[0] == 0xFF.toByte() -> "jpg"
-        String(start, Charsets.ISO_8859_1) == "RIFF" -> "webp"
-        else -> "png"
     }
 }

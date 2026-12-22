@@ -149,6 +149,21 @@ class PetApi(
         return json("POST", "/v1/studio/jobs/$jobId/answer", body) { it.getString("new_job_id") }
     }
 
+    /** Keeps this painting and saves [fixes] with it. Always free, as often as the person likes. */
+    suspend fun adjust(
+        jobId: String,
+        fixes: Map<String, String>,
+    ): Reply<Unit> {
+        val body = JSONObject().put("answer", "adjust").put("adjustments", JSONObject(fixes))
+        return json("POST", "/v1/studio/jobs/$jobId/answer", body) { }
+    }
+
+    /** Deletes a photo from our side. */
+    suspend fun deletePhoto(photoId: String): Reply<Unit> = call("DELETE", "/v1/studio/photos/$photoId") { }
+
+    /** Deletes a painting from our side. */
+    suspend fun deletePainting(jobId: String): Reply<Unit> = call("DELETE", "/v1/studio/jobs/$jobId") { }
+
     /** Tries a painting that did not work again. */
     suspend fun retry(jobId: String): Reply<Unit> = call("POST", "/v1/studio/jobs/$jobId/retry") { }
 

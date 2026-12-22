@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.petcompanion.AppGraph
 import app.petcompanion.R
 import app.petcompanion.core.PetCard
@@ -50,16 +53,13 @@ fun RoomScreen(
 ) {
     val shown by graph.pets.shown.collectAsState()
     val view = shown?.view
-    val days = (view?.daysTogether ?: card.daysTogether).toInt()
-    val together = if (days == 1) R.string.app_room_days_one else R.string.app_room_days_many
     val whole =
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .padding(16.dp)
     Column(modifier = whole, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(line(together, card.name, "count" to "$days"), modifier = Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = { graph.settings.open() }) { Text(line(R.string.app_room_settings)) }
         }
         if (card.away == null) {
@@ -79,6 +79,7 @@ private fun ColumnScope.AtHome(
     // A new painting or body means a new animator.
     key(card.templateId, card.artPath) {
         val context = LocalContext.current
+        val owner = LocalLifecycleOwner.current
         val stage = remember { RoomStage(context, graph.animators(context).animatorFor(card.templateId)) }
         val director = remember { PetDirector(stage, { event -> graph.scope.launch { graph.pets.send(event) } }) }
         DisposableEffect(stage) {
@@ -91,12 +92,15 @@ private fun ColumnScope.AtHome(
         LaunchedEffect(stage) {
             stage.animator.show(loadArt(card.artPath))
             stage.ready.first { it }
-            graph.pets.shown.collect { latest ->
-                if (latest != null) {
-                    stage.animator.view.visibility = if (latest.view.visible) View.VISIBLE else View.INVISIBLE
-                    stage.animator.view.contentDescription = Copy.text(context, latest.view.textKey, card.name)
-                    graph.touchFeel.play(latest)
-                    director.show(latest.view)
+            // Only while the app is in front: a room nobody sees must not cost any battery.
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                graph.pets.shown.collect { latest ->
+                    if (latest != null) {
+                        stage.animator.view.visibility = if (latest.view.visible) View.VISIBLE else View.INVISIBLE
+                        stage.animator.view.contentDescription = Copy.text(context, latest.view.textKey, card.name)
+                        graph.touchFeel.play(latest)
+                        director.show(latest.view)
+                    }
                 }
             }
         }
@@ -131,15 +135,16 @@ private fun Things(
     val away = card.away
     if (away != null) {
         val resting = away.kind == "rest"
-        Words(line(if (resting) R.string.app_room_resting else R.string.app_room_paused, card.name))
-        MainButton(line(if (resting) R.string.app_room_wake else R.string.app_room_resume, card.name), !ui.busy) {
-            graph.settings.endAway()
-        }
+        val mode = card.modeCode
+        Words(if (resting) lineFor("app.room.resting.$mode", card.name) else line(R.string.app_room_paused))
+        val back = if (resting) lineFor("app.room.wake.$mode", card.name) else line(R.string.app_room_resume)
+        MainButton(back, !ui.busy) { graph.settings.endAway() }
         return
     }
     Words(line(R.string.app_room_pet_hint, card.name))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (treat in remember { treats() }) {
+        // Treats are there only if the person has feeding on (F-13).
+        for (treat in if (card.feeding) treats() else emptyList()) {
             Thing(lineFor("treat.$treat", card.name)) { graph.scope.launch { graph.pets.send(PetEvent.Fed) } }
         }
         Thing(line(R.string.app_room_ball)) { director.throwBall() }

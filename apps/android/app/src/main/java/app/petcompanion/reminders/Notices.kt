@@ -25,7 +25,8 @@ class Notices(
     fun overlay(card: PetCard?): Notification {
         channel(OVERLAY, R.string.notification_channel_overlay, NotificationManager.IMPORTANCE_LOW)
         val name = card?.name.orEmpty()
-        val key = "notification.overlay.title.${card?.modeCode ?: "home"}"
+        val part = if (card?.away == null) "title" else "resting"
+        val key = "notification.overlay.$part.${card?.modeCode ?: "home"}"
         val title = if (card == null) context.getString(R.string.app_name) else Copy.text(context, key, name)
         val home = Intent(context, OverlayService::class.java).setAction(OverlayService.SEND_HOME)
         val sendHome = PendingIntent.getService(context, 1, home, PendingIntent.FLAG_IMMUTABLE)
@@ -60,6 +61,23 @@ class Notices(
         manager.notify(REMINDER_ID, notice.build())
     }
 
+    /**
+     * The happy spin for a finished reminder (F-21), said quietly in the reminder's own place for a
+     * few seconds. It answers the person's tap, so it is not a reminder and is not counted as one.
+     */
+    fun thank(card: PetCard) {
+        if (!mayNotify(context)) return
+        channel(REMINDERS, R.string.notification_channel_reminders, NotificationManager.IMPORTANCE_DEFAULT)
+        val notice = NotificationCompat.Builder(context, REMINDERS)
+        notice.setSmallIcon(R.drawable.ic_pet)
+        notice.setContentTitle(Copy.text(context, "pet.does.happy_spin.${card.modeCode}", card.name))
+        notice.setContentIntent(openApp())
+        notice.setAutoCancel(true)
+        notice.setSilent(true)
+        notice.setTimeoutAfter(THANKS_MILLIS)
+        manager.notify(REMINDER_ID, notice.build())
+    }
+
     /** Takes the reminder away. */
     fun clearReminder() = manager.cancel(REMINDER_ID)
 
@@ -76,6 +94,7 @@ class Notices(
         /** The overlay notice's id. */
         const val OVERLAY_ID = 1
         private const val REMINDER_ID = 2
+        private const val THANKS_MILLIS = 6_000L
         private const val OVERLAY = "overlay"
         private const val REMINDERS = "reminders"
     }

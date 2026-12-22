@@ -4,7 +4,6 @@
     <string name="pet_first_meeting_home" formatted="false">{pet_name} stretches, looks up and thumps a happy hello.</string>
     <string name="pet_first_meeting_forever" formatted="false">{pet_name} stretches slowly and settles close, warm and calm.</string>
     <string name="pet_sunny_spot" formatted="false">Biscuit found a sunny spot by the window.</string>
-    <string name="settings_rest" formatted="false">Let the pet rest</string>
     <string name="settings_pause" formatted="false">Pause visits</string>
     <string name="settings_export" formatted="false">Export memories</string>
     <string name="settings_delete" formatted="false">Delete account</string>
@@ -64,7 +63,7 @@
     <string name="pet_does_yawn_home" formatted="false">{pet_name} yawns.</string>
     <string name="pet_does_yawn_forever" formatted="false">{pet_name} gives a soft yawn.</string>
     <string name="pet_does_nap_home" formatted="false">{pet_name} is having a nap.</string>
-    <string name="pet_does_nap_forever" formatted="false">{pet_name} naps peacefully.</string>
+    <string name="pet_does_nap_forever" formatted="false">{pet_name} naps, warm and comfortable.</string>
     <string name="pet_does_nap_in_favourite_spot_home" formatted="false">{pet_name} naps in a favourite spot.</string>
     <string name="pet_does_nap_in_favourite_spot_forever" formatted="false">{pet_name} naps in that favourite spot.</string>
     <string name="pet_does_wag_home" formatted="false">{pet_name} wags.</string>
@@ -123,18 +122,20 @@
     <string name="notification_channel_reminders" formatted="false">Pet reminders</string>
     <string name="notification_overlay_title_home" formatted="false">{pet_name} is out and about</string>
     <string name="notification_overlay_title_forever" formatted="false">{pet_name} is close by</string>
+    <string name="notification_overlay_resting_home" formatted="false">{pet_name} is resting</string>
+    <string name="notification_overlay_resting_forever" formatted="false">A quiet break, for as long as you like</string>
     <string name="notification_overlay_text" formatted="false">Tap to open the app. You can send your pet home at any time.</string>
     <string name="notification_overlay_hide" formatted="false">Send home</string>
     <string name="quiz_energy_home" formatted="false">How much energy does {pet_name} have?</string>
     <string name="quiz_energy_forever" formatted="false">How much energy did {pet_name} have?</string>
     <string name="quiz_energy_couch" formatted="false">Happiest on the couch</string>
     <string name="quiz_energy_balanced" formatted="false">Some play, some naps</string>
-    <string name="quiz_energy_bouncy" formatted="false">Never stops</string>
+    <string name="quiz_energy_bouncy" formatted="false">Always on the go</string>
     <string name="quiz_cuddles_home" formatted="false">How cuddly is {pet_name}?</string>
     <string name="quiz_cuddles_forever" formatted="false">How cuddly was {pet_name}?</string>
-    <string name="quiz_cuddles_independent" formatted="false">Likes some space</string>
+    <string name="quiz_cuddles_independent" formatted="false">A little space, please</string>
     <string name="quiz_cuddles_some_cuddles" formatted="false">Cuddles on certain terms</string>
-    <string name="quiz_cuddles_velcro" formatted="false">Follows you everywhere</string>
+    <string name="quiz_cuddles_velcro" formatted="false">Always close by</string>
     <string name="quiz_sleeping_spot_home" formatted="false">Where does {pet_name} like to sleep?</string>
     <string name="quiz_sleeping_spot_forever" formatted="false">Where did {pet_name} like to sleep?</string>
     <string name="quiz_sleeping_spot_bed" formatted="false">A bed of their own</string>
@@ -162,7 +163,7 @@
     <string name="quiz_post_dinner_zoomies_home" formatted="false">Does {pet_name} get the zoomies after dinner?</string>
     <string name="quiz_post_dinner_zoomies_forever" formatted="false">Did {pet_name} get the zoomies after dinner?</string>
     <string name="quiz_post_dinner_zoomies_yes" formatted="false">Like clockwork</string>
-    <string name="quiz_post_dinner_zoomies_no" formatted="false">No, that is nap time</string>
+    <string name="quiz_post_dinner_zoomies_no" formatted="false">No, straight to a nap</string>
     <string name="treat_biscuit" formatted="false">Biscuit</string>
     <string name="treat_curd_rice" formatted="false">Curd rice</string>
     <string name="app_name" formatted="false">Pet companion</string>
@@ -189,7 +190,7 @@
     <string name="app_parent_body" formatted="false">Because you\'re under 18, a parent or guardian needs to agree before we create an account. We\'ll email them the steps, and use their address only for this.</string>
     <string name="app_parent_email" formatted="false">Parent\'s email</string>
     <string name="app_parent_send" formatted="false">Send the email</string>
-    <string name="app_parent_sent" formatted="false">We\'ve sent the email. Once your parent has finished the steps, continue here.</string>
+    <string name="app_parent_sent" formatted="false">We\'ve sent the email. Once your parent has finished the steps, continue here. We keep your date of birth on this phone until then.</string>
     <string name="app_parent_unavailable" formatted="false">We can\'t check a parent\'s consent yet, so accounts for people under 18 can\'t be made right now. Nothing has been saved.</string>
     <string name="app_account_title" formatted="false">Create your account</string>
     <string name="app_account_body" formatted="false">Your account keeps your pet\'s photos and painting safe and lets you export or delete everything. We use your email only to sign you in and to write to you about your account.</string>
@@ -206,7 +207,8 @@
     <string name="app_mode_home" formatted="false">My pet is with me</string>
     <string name="app_mode_home_body" formatted="false">Playful and bouncy, with plenty of mischief.</string>
     <string name="app_mode_forever" formatted="false">My pet has passed away</string>
-    <string name="app_mode_forever_body" formatted="false">The same pet, gentler. Quiet company, at your pace.</string>
+    <string name="app_mode_forever_body" formatted="false">A gentle companion, made in memory of your pet. Quiet company, at your pace.</string>
+    <string name="app_mode_other_phone" formatted="false">Made a pet on another phone? For now, a pet stays on the phone it was made on. Its photos and painting are still in your account.</string>
     <string name="app_name_pet_title_home" formatted="false">What is your pet\'s name?</string>
     <string name="app_name_pet_title_forever" formatted="false">What is your pet\'s name?</string>
     <string name="app_name_pet_name" formatted="false">Name</string>
@@ -233,6 +235,15 @@
     <string name="app_painting_again" formatted="false">Paint again with these</string>
     <string name="app_painting_retry" formatted="false">Try the painting again</string>
     <string name="app_painting_title" formatted="false">The painting</string>
+    <string name="app_painting_simple_shape" formatted="false">Until the painting is ready, {pet_name} is drawn as a simple shape.</string>
+    <string name="app_painting_save_fixes" formatted="false">Keep this one and save these fixes</string>
+    <string name="app_painting_fixes_saved_home" formatted="false">Saved with {pet_name}\'s painting. You won\'t see these fixes in the picture yet.</string>
+    <string name="app_painting_fixes_saved_forever" formatted="false">Saved, with care, with {pet_name}\'s painting. You won\'t see these fixes in the picture yet.</string>
+    <string name="app_art_delete" formatted="false">Delete the photos and painting</string>
+    <string name="app_art_delete_body" formatted="false">This deletes your pet\'s photos and paintings, on our side and on this phone. This can\'t be undone, and the included first painting can\'t be started again. Your pet stays, drawn as a simple shape.</string>
+    <string name="app_art_keep" formatted="false">Keep them</string>
+    <string name="app_art_delete_confirm" formatted="false">Delete them for good</string>
+    <string name="app_art_deleted" formatted="false">The photos and paintings are deleted.</string>
     <string name="app_tweak_coat_colour" formatted="false">Coat</string>
     <string name="app_tweak_eye_colour" formatted="false">Eyes</string>
     <string name="app_tweak_markings" formatted="false">Markings</string>
@@ -272,7 +283,7 @@
     <string name="app_tweak_body_medium" formatted="false">Medium</string>
     <string name="app_tweak_body_large" formatted="false">Large</string>
     <string name="app_reveal_title_home" formatted="false">Meet {pet_name}</string>
-    <string name="app_reveal_title_forever" formatted="false">{pet_name} is here</string>
+    <string name="app_reveal_title_forever" formatted="false">{pet_name}\'s picture</string>
     <string name="app_reveal_play" formatted="false">Play</string>
     <string name="app_reveal_forever_body" formatted="false">Press play whenever you\'re ready.</string>
     <string name="app_reveal_replay" formatted="false">Play again</string>
@@ -281,14 +292,12 @@
     <string name="app_room_ball" formatted="false">Throw the ball</string>
     <string name="app_room_pet_hint" formatted="false">Tap or stroke {pet_name}. Press and hold to pick up.</string>
     <string name="app_room_settings" formatted="false">Settings</string>
-    <string name="app_room_days_one" formatted="false">{count} day together</string>
-    <string name="app_room_days_many" formatted="false">{count} days together</string>
-    <string name="app_room_feed" formatted="false">Treats</string>
-    <string name="app_room_resting" formatted="false">{pet_name} is resting. Nothing changes in the meantime.</string>
+    <string name="app_room_resting_home" formatted="false">{pet_name} is resting. Nothing changes in the meantime.</string>
+    <string name="app_room_resting_forever" formatted="false">Everything is quiet for now, just as you left it.</string>
+    <string name="app_room_wake_home" formatted="false">Wake {pet_name}</string>
+    <string name="app_room_wake_forever" formatted="false">Start again when you like</string>
     <string name="app_room_paused" formatted="false">Visits are paused. Everything is just as you left it.</string>
-    <string name="app_room_wake" formatted="false">Wake {pet_name}</string>
     <string name="app_room_resume" formatted="false">Start visits again</string>
-    <string name="app_room_overlay_offer" formatted="false">Let {pet_name} visit while you use other apps</string>
     <string name="app_room_painting" formatted="false">See the painting</string>
     <string name="app_overlay_title" formatted="false">Let {pet_name} out</string>
     <string name="app_overlay_body" formatted="false">To walk over other apps, Android asks you to allow \"Display over other apps\". The next screen is Android\'s own settings page. We only draw your pet: we can\'t see what is on your screen. Everything else works without this.</string>
@@ -299,11 +308,14 @@
     <string name="app_notifications_body" formatted="false">Android shows a small notice while your pet is on screen. Your pet can also bring up to two gentle reminders a day, never in your quiet hours.</string>
     <string name="app_notifications_allow" formatted="false">Allow notifications</string>
     <string name="app_battery_title" formatted="false">Keeping your pet on screen</string>
-    <string name="app_battery_body" formatted="false">Some phones close apps that stay on for a long time. If your pet keeps disappearing, you can open Android\'s battery settings for this app and choose \"Unrestricted\". It may use a little more battery. Your pet works without this too; it may just need you to open the app again.</string>
+    <string name="app_battery_body" formatted="false">Some phones close apps that stay on for a long time. If the picture goes away by itself, you can open Android\'s battery settings for this app and choose \"Unrestricted\". It may use a little more battery. Your pet works without this too; it may just need you to open the app again.</string>
     <string name="app_battery_open" formatted="false">Open battery settings</string>
     <string name="app_settings_title" formatted="false">Settings</string>
     <string name="app_settings_leaving" formatted="false">Rest and your data</string>
     <string name="app_settings_day" formatted="false">Your day</string>
+    <string name="app_settings_rest_home" formatted="false">Let {pet_name} rest</string>
+    <string name="app_settings_rest_forever" formatted="false">Take a quiet break</string>
+    <string name="app_settings_feeding" formatted="false">Treats and a bowl</string>
     <string name="app_settings_reminders" formatted="false">Pet reminders (up to two a day)</string>
     <string name="app_settings_sleep" formatted="false">Sleeps when you do</string>
     <string name="app_settings_vibration" formatted="false">Soft vibration when petting</string>
@@ -316,11 +328,13 @@
     <string name="app_settings_photo" formatted="false">Photo and painting</string>
     <string name="app_settings_sign_out" formatted="false">Sign out</string>
     <string name="app_away_title" formatted="false">For how long?</string>
-    <string name="app_away_body" formatted="false">Nothing changes while {pet_name} is away: no reminders, and nothing to make up for later.</string>
+    <string name="app_away_body_home" formatted="false">Nothing changes while {pet_name} is away: no reminders, and nothing to make up for later.</string>
+    <string name="app_away_body_forever" formatted="false">Nothing changes in the meantime: no reminders, and nothing to make up for later. Take all the time you need.</string>
     <string name="app_away_day" formatted="false">A day</string>
     <string name="app_away_week" formatted="false">A week</string>
     <string name="app_away_open" formatted="false">As long as I need</string>
     <string name="app_export_saved" formatted="false">Your export is saved.</string>
+    <string name="app_export_partial" formatted="false">Saved, but some things could not be included. Please try again before you delete anything.</string>
     <string name="app_export_phone_only" formatted="false">Saved what is on this phone. We couldn\'t reach your account just now, so photos and account details are not in this file. Please try again later for the full export.</string>
     <string name="app_export_failed" formatted="false">We couldn\'t save the export. Please try again.</string>
     <string name="app_delete_title" formatted="false">Delete your account?</string>
@@ -329,8 +343,12 @@
     <string name="app_delete_password" formatted="false">Your password</string>
     <string name="app_delete_confirm" formatted="false">Delete everything for good</string>
     <string name="app_delete_keep" formatted="false">Keep everything</string>
-    <string name="app_delete_failed" formatted="false">We couldn\'t reach your account, so nothing has been deleted. Please try again in a little while.</string>
-    <string name="app_delete_phone_left" formatted="false">Your account is deleted, but some files on this phone could not be removed. Please try once more.</string>
+    <string name="app_delete_unsure" formatted="false">We couldn\'t confirm that your account was deleted. Please try again in a little while. If signing in no longer works, your account is already gone.</string>
+    <string name="app_delete_phone_left" formatted="false">Some files on this phone could not be removed yet. Please try once more.</string>
+    <string name="app_remove_here" formatted="false">Remove from this phone only</string>
+    <string name="app_remove_here_body" formatted="false">This removes your pet, every memory and the painting from this phone, even without signing in. If you still have an account, it stays, with its photos and painting. This can\'t be undone.</string>
+    <string name="app_remove_here_confirm" formatted="false">Remove from this phone for good</string>
+    <string name="app_remove_here_done" formatted="false">Everything is removed from this phone.</string>
     <string name="app_error_offline" formatted="false">We can\'t connect right now. Please check your connection and try again.</string>
     <string name="app_error_storage" formatted="false">Something went wrong on this phone. Please try again.</string>
 </resources>

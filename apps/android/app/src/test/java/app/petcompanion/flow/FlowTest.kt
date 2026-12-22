@@ -8,12 +8,15 @@ import app.petcompanion.R
 import app.petcompanion.card
 import app.petcompanion.core.FirstMeetingPlan
 import app.petcompanion.core.PetMode
+import app.petcompanion.net.ConsentClaim
 import app.petcompanion.net.PetApi
+import app.petcompanion.net.Transport
 import app.petcompanion.pet.PetHost
 import app.petcompanion.pet.momentOf
 import app.petcompanion.ui.startsAtOpen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -23,13 +26,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.time.LocalDate
 import java.util.zip.ZipInputStream
 
 class FlowTest {
     /** The screens' logic with everything around it faked. Work runs at once. */
     private class Setup(
-        net: FakeTransport,
+        net: Transport,
         val core: FakeCore = FakeCore(),
         val session: FakeSession = FakeSession(),
         val phone: FakePhone = FakePhone(),
@@ -132,7 +136,7 @@ class FlowTest {
         val app = Setup(FakeTransport(200 to "{}"))
         app.settings.deleteEverything("a long password")
         assertEquals(listOf("erase"), app.core.log)
-        assertEquals(listOf("hide", "cancel"), app.phone.log)
+        assertEquals(listOf("hide", "cancel", "clear"), app.phone.log)
         assertNull(app.session.token)
         assertEquals(Screen.Welcome, app.ui.now.screen)
         assertEquals(Note.Line(R.string.account_deleted), app.ui.now.note)
@@ -153,7 +157,8 @@ class FlowTest {
         val app = Setup(FakeTransport(200 to "{}"))
         app.core.eraseFails = true
         app.settings.deleteEverything("a long password")
-        assertEquals(Note.Line(R.string.app_delete_phone_left), app.ui.now.note)
+        assertEquals(Screen.PhoneLeft, app.ui.now.screen)
+        assertNull(backFrom(Screen.PhoneLeft))
         assertTrue(app.settings.onlyPhoneLeft)
         app.core.eraseFails = false
         app.model.start()
@@ -166,9 +171,9 @@ class FlowTest {
     fun aPauseTakesThePetOffOtherApps() {
         val app = Setup(FakeTransport())
         app.settings.beginAway("rest", 1)
-        assertTrue(app.phone.log.isEmpty())
+        assertEquals(listOf("clear"), app.phone.log)
         app.settings.beginAway("pause", null)
-        assertEquals(listOf("hide"), app.phone.log)
+        assertEquals(listOf("clear", "clear", "hide"), app.phone.log)
         assertTrue(app.core.log.contains("away pause null"))
     }
 
@@ -193,13 +198,14 @@ class FlowTest {
         assertEquals(Screen.Meeting, firstScreen(card(met = false), signedIn = true))
         assertEquals(Screen.Room, firstScreen(card(), signedIn = false))
         assertEquals(Screen.Settings, backFrom(Screen.Delete))
+        assertEquals(Screen.Meeting, backFrom(Screen.Settings, settingsBack = Screen.Meeting))
         assertNull(backFrom(Screen.Room))
     }
 
     @Test
     fun theExportHoldsThePetAndSaysNothingOfAMissingAccount() {
         val out = ByteArrayOutputStream()
-        writeExport(out, """{"pet":"Bruno"}""", null, null)
+        assertTrue(runBlocking { writeExport(out, """{"pet":"Bruno"}""", null, null) { null } })
         val zip = ZipInputStream(ByteArrayInputStream(out.toByteArray()))
         assertEquals("pet.json", zip.nextEntry?.name)
         assertArrayEquals("""{"pet":"Bruno"}""".toByteArray(), zip.readBytes())
@@ -211,5 +217,133 @@ class FlowTest {
         assertEquals(1, sampleFor(1_000, 800, 1_536))
         assertEquals(2, sampleFor(4_000, 3_000, 1_536))
         assertEquals(4, sampleFor(8_000, 6_000, 1_536))
+    }
+
+    /** Rule 10: with no answer we cannot know, so the app does not claim to, either way. */
+    @Test
+    fun aDeletionWithNoAnswerIsNotCalledDoneOrFailed() {
+        val app = Setup(Transport { throw IOException("timed out") })
+        app.settings.deleteEverything("a long password")
+        assertEquals(Note.Line(R.string.app_delete_unsure), app.ui.now.note)
+        assertTrue(app.core.log.isEmpty())
+    }
+
+    /** Rule 10: no password, account or connection is needed to remove the pet from this phone. */
+    @Test
+    fun thePhoneCanBeClearedWithoutAnAccount() {
+        val net = FakeTransport()
+        val app = Setup(net, session = FakeSession(token = null))
+        app.settings.removeFromPhone()
+        assertTrue(net.calls.isEmpty())
+        assertEquals(listOf("erase"), app.core.log)
+        assertEquals(Screen.Welcome, app.ui.now.screen)
+        assertEquals(Note.Line(R.string.app_remove_here_done), app.ui.now.note)
+    }
+
+    /** Rule 10: the way out is open before the first meeting, and with no pet at all. */
+    @Test
+    fun settingsOpenWithoutAPetAndGoBackWhereTheyCameFrom() {
+        val app = Setup(FakeTransport(), core = FakeCore(card = null))
+        app.settings.open(Screen.Mode)
+        assertEquals(Screen.Settings, app.ui.now.screen)
+        assertEquals(Screen.Mode, backFrom(app.ui.now.screen, app.ui.now.settingsBack))
+    }
+
+    @Test
+    fun theFirstMeetingIsReadyEvenWhileSomethingElseIsRunning() {
+        val app = Setup(FakeTransport())
+        app.ui.run { awaitCancellation() }
+        assertTrue(app.ui.now.busy)
+        runBlocking { app.model.prepareMeeting() }
+        assertEquals(listOf("wag"), app.ui.now.meeting?.moves)
+    }
+
+    /** F-33: turning the pet on in settings does not end a pause. */
+    @Test
+    fun aPausedPetStaysAwayWhenTheOverlayIsTurnedOn() {
+        val app = Setup(FakeTransport())
+        app.settings.beginAway("pause", null)
+        app.settings.setOverlay(true)
+        assertTrue(app.core.saved.overlayOn)
+        assertFalse(app.phone.log.contains("show"))
+    }
+
+    /** Rule 11: the parent may take days, and the app may close meanwhile. */
+    @Test
+    fun aSignUpWaitingForAParentSurvivesARestart() {
+        val session = FakeSession(token = null)
+        val answers = FakeTransport(age(needsParent = true, open = true), 200 to """{"request_id":"r","claim_secret":"s"}""")
+        val app = Setup(answers, session = session)
+        app.account.checkAge("2012-04-01")
+        app.account.askParent("parent@example.com")
+        val later = Setup(FakeTransport(201 to """{"token":"t"}"""), core = FakeCore(card = null), session = session)
+        later.model.start()
+        assertEquals(Screen.Parent, later.ui.now.screen)
+        assertEquals("2012-04-01", later.ui.now.draft.birthDate)
+        assertEquals(ConsentClaim("r", "s"), later.ui.now.draft.consent)
+        later.account.signUp("me@example.com", "a long password")
+        assertNull(session.waitingConsent)
+    }
+
+    private val account =
+        """{"data":{"pet_studio":{"photos":[{"id":"p1","pet_id":"${card().id}","download_link":"https://a.example/p1"}],""" +
+            """"paintings":[{"id":"j1","pet_id":"${card().id}","art_download_link":"https://a.example/j1"},""" +
+            """{"id":"j2","pet_id":"another","art_download_link":null}],"likeness_checks":[]}}}"""
+
+    /** X-02: the photos themselves are in the file, and a missing one is never called complete. */
+    @Test
+    fun theExportHoldsEveryPhotoAndPaintingOrSaysSo() {
+        val out = ByteArrayOutputStream()
+        val whole = Setup(FakeTransport(200 to account, 200 to "photo", 200 to "painting"))
+        whole.settings.export { out }
+        assertEquals(Note.Line(R.string.app_export_saved), whole.ui.now.note)
+        val zip = ZipInputStream(ByteArrayInputStream(out.toByteArray()))
+        val names = generateSequence { zip.nextEntry?.name }.toList()
+        assertEquals(listOf("pet.json", "account.json", "photos/p1.png", "paintings/j1.png"), names)
+        val partly = Setup(FakeTransport(200 to account, 403 to "", 200 to "painting"))
+        partly.settings.export { ByteArrayOutputStream() }
+        assertEquals(Note.Line(R.string.app_export_partial), partly.ui.now.note)
+    }
+
+    /** The privacy line says photos can be deleted at any time: only this pet's, then the phone's copy. */
+    @Test
+    fun deletingTheArtDeletesItOnOurSideFirst() {
+        val net = FakeTransport(200 to account, 204 to "", 404 to "")
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.deleteArt(Screen.Room)
+        val asked = net.calls.drop(1).map { "${it.method} ${it.url.substringAfter("/v1/studio/")}" }
+        assertEquals(listOf("DELETE photos/p1", "DELETE jobs/j1"), asked)
+        assertTrue(app.core.log.contains("painting removed"))
+        val stuck = Setup(FakeTransport(200 to account, 503 to ""))
+        runBlocking { stuck.pets.refresh() }
+        stuck.studio.deleteArt(Screen.Room)
+        assertFalse(stuck.core.log.contains("painting removed"))
+    }
+
+    /** F-03: a finished painting that did not arrive is fetched again, not shown as finished. */
+    @Test
+    fun aPaintingThatDidNotArriveIsNotCalledSaved() {
+        val done =
+            """{"job_id":"j1","status":"done","template":"dog_medium","art_url":"https://a.example/j1","message":"m","can_retry":false}"""
+        val core = FakeCore(card().copy(paintingJobId = "j1"))
+        val app = Setup(FakeTransport(200 to done, 500 to ""), core = core)
+        runBlocking { app.pets.refresh() }
+        app.studio.check()
+        assertEquals("done", app.ui.now.painting?.status)
+        assertFalse(hasPainting(app.pets.card.value, "j1"))
+        assertEquals(Note.Line(R.string.error_unavailable), app.ui.now.note)
+    }
+
+    @Test
+    fun aPhotoThatLedToNoPaintingIsNotKeptOnOurSide() {
+        val no = """{"error":{"code":"first_painting_made","message":"Already painted."}}"""
+        val net = FakeTransport(201 to """{"photo_id":"p9"}""", 409 to no, 204 to "")
+        val app = Setup(net)
+        runBlocking { app.pets.refresh() }
+        app.studio.usePhoto(Screen.Room) { ByteArray(3) }
+        assertEquals("https://api.example/v1/studio/photos/p9", net.calls.last().url)
+        assertEquals("DELETE", net.calls.last().method)
+        assertEquals(Note.Words("Already painted."), app.ui.now.note)
     }
 }

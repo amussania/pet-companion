@@ -31,7 +31,7 @@ fun PermissionScreens(
 ) {
     when (screen) {
         is Screen.Overlay -> OverlayScreen(graph, screen.then, pet, returns)
-        is Screen.Notifications -> NotificationScreen(graph, screen.then)
+        is Screen.Notifications -> NotificationScreen(graph, screen.then, returns)
         is Screen.Battery -> BatteryScreen(graph, screen.then)
         else -> Unit
     }
@@ -84,10 +84,11 @@ private fun OverlayScreen(
 private fun NotificationScreen(
     graph: AppGraph,
     then: Screen,
+    returns: Int,
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { graph.ui.go(then) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(returns) {
         if (mayNotify(context)) graph.ui.go(then)
     }
     Page(line(R.string.app_notifications_title)) {
@@ -98,6 +99,11 @@ private fun NotificationScreen(
             } else {
                 graph.ui.go(then)
             }
+        }
+        // Android asks only twice. After that its own settings page is the only way.
+        QuietButton(line(R.string.app_overlay_open_settings)) {
+            val page = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            open(context, page.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
         }
         QuietButton(line(R.string.app_common_not_now)) { graph.ui.go(then) }
     }

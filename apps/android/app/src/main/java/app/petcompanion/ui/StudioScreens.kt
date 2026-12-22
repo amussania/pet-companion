@@ -19,12 +19,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.petcompanion.AppGraph
 import app.petcompanion.R
 import app.petcompanion.flow.PhotoReader
 import app.petcompanion.flow.Screen
 import app.petcompanion.flow.TWEAKS
 import app.petcompanion.flow.Ui
+import app.petcompanion.flow.hasPainting
 import app.petcompanion.net.PaintingJob
 import app.petcompanion.pet.fillIn
 import kotlinx.coroutines.delay
@@ -69,23 +73,56 @@ fun PaintingScreen(
     val card by graph.pets.card.collectAsState()
     val path = card?.artPath
     val art by produceState<ImageBitmap?>(null, path) { value = loadArt(path)?.asImageBitmap() }
-    LaunchedEffect(job?.id, job?.status) {
-        // Looks again now and then while this screen is open. Nobody has to wait here.
-        while (job?.status != "done" && job?.status != "failed") {
-            graph.studio.check()
-            delay(LOOK_AGAIN_MILLIS)
+    // Finished means the picture is here on the phone, not only painted.
+    val ready = job?.status == "done" && hasPainting(card, job.id)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(job?.id, job?.status, ready) {
+        // Looks again now and then while this screen is in front. Nobody has to wait here.
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (!ready && job?.status != "failed") {
+                graph.studio.check()
+                delay(LOOK_AGAIN_MILLIS)
+            }
         }
     }
+    val waiting = lineFor("studio.painting.in_progress.${pet.modeCode}", pet.name)
     Page(line(R.string.app_painting_title), note) {
         art?.let { Image(bitmap = it, contentDescription = pet.name, modifier = Modifier.fillMaxWidth()) }
-        Words(job?.let { fillIn(it.message, pet.name) } ?: lineFor("studio.painting.in_progress.${pet.modeCode}", pet.name))
-        when (job?.status) {
-            "done" -> Finished(graph, ui, job, screen.then, pet)
-            "failed" -> if (job.canRetry) MainButton(line(R.string.app_painting_retry), !ui.busy) { graph.studio.retry() }
-            else -> QuietButton(line(R.string.app_painting_check), !ui.busy) { graph.studio.check() }
+        Words(if (job == null || (job.status == "done" && !ready)) waiting else fillIn(job.message, pet.name))
+        when {
+            ready && job != null -> {
+                Finished(graph, ui, job, screen.then, pet)
+            }
+
+            job?.status == "failed" -> {
+                if (job.canRetry) MainButton(line(R.string.app_painting_retry), !ui.busy) { graph.studio.retry() }
+            }
+
+            else -> {
+                if (path == null) Words(line(R.string.app_painting_simple_shape, pet.name))
+                QuietButton(line(R.string.app_painting_check), !ui.busy) { graph.studio.check() }
+            }
         }
         QuietButton(line(R.string.app_common_continue)) { graph.ui.go(screen.then) }
+        DeleteArt(graph, ui, screen.then)
     }
+}
+
+/** Deleting the photos and paintings, asked twice because it can't be undone. */
+@Composable
+private fun DeleteArt(
+    graph: AppGraph,
+    ui: Ui,
+    then: Screen,
+) {
+    var sure by remember { mutableStateOf(false) }
+    if (!sure) {
+        QuietButton(line(R.string.app_art_delete), enabled = !ui.busy) { sure = true }
+        return
+    }
+    Words(line(R.string.app_art_delete_body))
+    MainButton(line(R.string.app_art_keep)) { sure = false }
+    QuietButton(line(R.string.app_art_delete_confirm), enabled = !ui.busy) { graph.studio.deleteArt(then) }
 }
 
 @Composable
@@ -112,6 +149,9 @@ private fun Finished(
     }
     MainButton(line(R.string.app_painting_again), enabled = !ui.busy && tweaks.isNotEmpty()) {
         graph.studio.repaint(tweaks)
+    }
+    QuietButton(line(R.string.app_painting_save_fixes), enabled = !ui.busy && tweaks.isNotEmpty()) {
+        graph.studio.saveFixes(tweaks)
     }
 }
 
