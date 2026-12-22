@@ -3,7 +3,9 @@
 #![allow(dead_code)]
 
 use pet_brain::{Event, Input, Interaction};
-use pet_model::{Level, LocalMinute, Mode, SleepSpot, Timestamp, Toy, Traits};
+use pet_model::{
+    Level, LocalDay, LocalMinute, Mode, Routine, SleepSpot, Species, Timestamp, Toy, Traits,
+};
 use proptest::prelude::*;
 
 pub fn any_mode() -> impl Strategy<Value = Mode> {
@@ -47,7 +49,33 @@ pub fn any_event() -> impl Strategy<Value = Event> {
         2 => Just(Event::Tap),
         1 => Just(Event::PersonReturned),
         2 => prop::sample::select(Interaction::ALL).prop_map(Event::Interaction),
+        // M4: unlocks on any local day, pick up and drop, fetch and finished nudges.
+        1 => (0i32..60_000).prop_map(|d| Event::Unlocked(LocalDay(d))),
+        2 => prop::sample::select(&M4_EVENTS[..]),
     ]
+}
+
+/// The M4 events that carry no data.
+pub const M4_EVENTS: [Event; 5] = [
+    Event::PickedUp,
+    Event::Dropped,
+    Event::BallThrown,
+    Event::BallReached,
+    Event::NudgeDone,
+];
+
+pub fn any_species() -> impl Strategy<Value = Species> {
+    prop::sample::select(Species::ALL)
+}
+
+/// Any routine a person could set, including no bedtime and windows across midnight.
+pub fn any_routine() -> impl Strategy<Value = Routine> {
+    let w = || (0u16..1440, 0u16..1440).prop_map(|(a, b)| pet_model::MinuteWindow::new(a, b));
+    (w(), prop::option::of(w()), w()).prop_map(|(dinner, sleep, quiet)| Routine {
+        dinner,
+        sleep,
+        quiet,
+    })
 }
 
 /// Seconds to move the clock by: mostly short, sometimes days or years, sometimes backwards.

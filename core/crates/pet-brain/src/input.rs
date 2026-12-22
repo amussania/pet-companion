@@ -1,6 +1,6 @@
 //! What the shells tell the brain: an event, the time in UTC and the device's local minute.
 
-use pet_model::{LocalMinute, Timestamp};
+use pet_model::{LocalDay, LocalMinute, Timestamp};
 
 pet_model::named_enum! {
     /// A deliberate interaction from the person. Every one makes the pet happy (rule 1).
@@ -28,6 +28,19 @@ pub enum Event {
     /// The person is back: the app came to the front or the device was unlocked. The pet is
     /// happy at once, without the person having to touch it (rule 1).
     PersonReturned,
+    /// The device was unlocked, on this local day. The first of the day is the morning hello
+    /// (F-12). Not counted as an interaction for days together.
+    Unlocked(LocalDay),
+    /// The person pressed, held and lifted the pet (F-10).
+    PickedUp,
+    /// The person let go. Home shakes itself off, Forever lands softly (F-10, rule 7).
+    Dropped,
+    /// The person threw the ball (F-17).
+    BallThrown,
+    /// The pet reached the ball (F-17).
+    BallReached,
+    /// The person finished a nudge: the pet celebrates them (F-21).
+    NudgeDone,
 }
 
 /// One step of input to the brain.

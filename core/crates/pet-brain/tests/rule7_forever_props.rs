@@ -70,6 +70,8 @@ fn exhaustive_traits_and_events_in_forever() {
     let events: Vec<Event> = [Event::Tick, Event::Tap, Event::PersonReturned]
         .into_iter()
         .chain(Interaction::ALL.iter().copied().map(Event::Interaction))
+        .chain(M4_EVENTS)
+        .chain([Event::Unlocked(pet_model::LocalDay(20_000))])
         .collect();
     let mut checked = 0u32;
     for &energy in Level::ALL {

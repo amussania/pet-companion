@@ -7,14 +7,20 @@
 //! - Rule 7 and X-04: every output passes `rules::forever::shape_behaviour` for the brain's mode.
 //! - F-02: `quiz::traits_from_quiz` maps quiz answers to traits, which weight the choices.
 //!
-//! Feeding cues, bedtime, surprises and reminders are built on this in M4.
+//! - `reminders`, `meeting` and `spots` hold the M4 choices around the state machine: which
+//!   reminder is due (F-20), the first meeting (F-01) and where things happen (F-06).
 
 mod brain;
+pub mod cues;
 mod input;
+pub mod meeting;
 mod mood;
 pub mod quiz;
+pub mod reminders;
 mod rng;
 mod select;
+pub mod spots;
+mod state;
 pub mod tuning;
 
 pub use brain::Brain;
@@ -22,3 +28,4 @@ pub use input::{Event, Input, Interaction};
 pub use mood::after_idle;
 pub use rng::SeededRng;
 pub use select::in_dinner_window;
+pub use state::BrainState;
