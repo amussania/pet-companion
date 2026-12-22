@@ -60,6 +60,7 @@ pub(crate) fn device_export(store: &Store, pet: &Pet) -> Result<String, PetError
             "dinner_end_minute": s.dinner_end_minute,
             "vibration_on": s.vibration_on,
             "overlay_on": s.overlay_on,
+            "feeding_on": s.feeding_on,
         },
         "memories": memories,
     });

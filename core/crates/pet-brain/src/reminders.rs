@@ -31,7 +31,9 @@ pub fn window(kind: NudgeKind, routine: &Routine) -> Option<MinuteWindow> {
     }
 }
 
-/// The reminder due at this minute, leaving out kinds already sent today.
+/// The reminder due at this minute, leaving out kinds already sent today. A window that runs
+/// past midnight ends at midnight here, so one bedtime can never bring a second reminder that
+/// the next day's count would not know about.
 pub fn due(
     day: LocalDay,
     minute: LocalMinute,
@@ -39,7 +41,8 @@ pub fn due(
     sent_today: &[NudgeKind],
 ) -> Option<NudgeKind> {
     plan(day, routine).into_iter().find(|kind| {
-        !sent_today.contains(kind) && window(*kind, routine).is_some_and(|w| w.contains(minute))
+        !sent_today.contains(kind)
+            && window(*kind, routine).is_some_and(|w| w.contains(minute) && minute >= w.start)
     })
 }
 

@@ -378,3 +378,63 @@ fn f33_moving_from_rest_to_pause_counts_none_of_the_time() {
     b.end_away(Timestamp(20 * DAY));
     assert!(!b.is_peckish());
 }
+
+#[test]
+fn f12_a_bedtime_after_midnight_keeps_the_hello_for_the_morning() {
+    let routine = Routine {
+        sleep: Some(MinuteWindow::new(60, 7 * 60)),
+        ..default_routine()
+    };
+    let mut b = brain(Mode::Home, 1).with_routine(routine);
+    let unlock = Event::Unlocked(LocalDay(5));
+    assert_ne!(b.step(input(600, unlock, 10)), Behaviour::MorningHello);
+    assert_eq!(b.step(input(27_000, unlock, 450)), Behaviour::MorningHello);
+}
+
+#[test]
+fn a_clock_put_right_does_not_stop_time() {
+    const AHEAD: i64 = 365 * DAY;
+    // A timed rest lasts its full length.
+    let mut b = brain(Mode::Home, 1);
+    b.step(input(AHEAD, Event::Tick, NOON));
+    b.begin_away(
+        AwayKind::Rest,
+        Timestamp(100),
+        Some(Timestamp(100 + 7 * DAY)),
+    );
+    b.step(input(160, Event::Tick, NOON));
+    assert!(b.away().is_some(), "the rest ended early");
+    b.step(input(101 + 7 * DAY, Event::Tick, NOON));
+    assert!(b.away().is_none(), "the rest never ended");
+    // Slow taps are not five quick ones.
+    let mut b = brain(Mode::Home, 1);
+    b.step(input(AHEAD, Event::Tap, NOON));
+    for hour in 1..8 {
+        let out = b.step(input(hour * 3600, Event::Tap, NOON));
+        assert_ne!(out, Behaviour::ComicHuff);
+    }
+    // And a grumble ends.
+    let mut b = brain(Mode::Home, 1);
+    for n in 0..5 {
+        b.step(input(AHEAD + n, Event::Tap, NOON));
+    }
+    b.step(input(0, Event::Tick, NOON));
+    let later = b.step(input(2 * 60, Event::Tick, NOON));
+    assert_ne!(later, Behaviour::SulkyTurnAway);
+}
+
+#[test]
+fn f33_a_rest_started_by_a_clock_that_was_ahead_leaves_the_pet_fed() {
+    let mut b = brain(Mode::Home, 1);
+    b.step(input(2 * DAY, feed(), NOON));
+    b.begin_away(
+        AwayKind::Rest,
+        Timestamp(2 * DAY + 5),
+        Some(Timestamp(3 * DAY + 5)),
+    );
+    let mut b = Brain::restore(Mode::Home, Traits::NEUTRAL, b.state(), Timestamp(0), 2)
+        .with_routine(default_routine());
+    assert_eq!(b.away().unwrap().until, Some(Timestamp(DAY)));
+    b.end_away(Timestamp(3600));
+    assert!(!b.is_peckish());
+}

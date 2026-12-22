@@ -3,7 +3,7 @@
 
 use crate::error::PetError;
 use pet_brain::tuning::default_routine;
-use pet_model::{MinuteWindow, Routine};
+use pet_model::{MinuteWindow, Mode, Routine};
 use store::Store;
 
 const MINUTES_IN_DAY: u16 = 1_440;
@@ -31,6 +31,9 @@ pub struct CareSettings {
     pub vibration_on: bool,
     /// Whether the person wants the pet over other apps.
     pub overlay_on: bool,
+    /// Whether the pet has a bowl: treats and the peckish cue (F-13). Feeding is marked high
+    /// grief risk, so in Forever mode it stays off until the person turns it on.
+    pub feeding_on: bool,
 }
 
 impl CareSettings {
@@ -49,11 +52,13 @@ impl CareSettings {
             dinner_end_minute: r.dinner.end.get(),
             vibration_on: true,
             overlay_on: false,
+            feeding_on: false,
         }
     }
 
     pub(crate) fn load(store: &Store) -> Result<Self, PetError> {
         let mut s = Self::defaults();
+        s.feeding_on = store.first_pet()?.is_some_and(|p| p.mode() == Mode::Home);
         for (key, slot) in s.flags() {
             match store.setting(key)?.as_deref() {
                 Some("1") => *slot = true,
@@ -72,7 +77,7 @@ impl CareSettings {
 
     /// Saves every value together. A minute outside the day is refused.
     pub(crate) fn save(mut self, store: &mut Store) -> Result<(), PetError> {
-        let mut rows: Vec<(&str, String)> = Vec::with_capacity(10);
+        let mut rows: Vec<(&str, String)> = Vec::with_capacity(11);
         for (key, slot) in self.flags() {
             rows.push((key, u8::from(*slot).to_string()));
         }
@@ -96,12 +101,13 @@ impl CareSettings {
         }
     }
 
-    fn flags(&mut self) -> [(&'static str, &mut bool); 4] {
+    fn flags(&mut self) -> [(&'static str, &mut bool); 5] {
         [
             ("reminders_on", &mut self.reminders_on),
             ("sleep_on", &mut self.sleep_on),
             ("vibration_on", &mut self.vibration_on),
             ("overlay_on", &mut self.overlay_on),
+            ("feeding_on", &mut self.feeding_on),
         ]
     }
 

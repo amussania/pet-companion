@@ -15,6 +15,11 @@ const COPY_FILE: &str = "../../../docs/copy/strings.en.json";
 const HELLO_KEY: &str = "dev.hello_pet";
 
 fn main() -> Result<(), Box<dyn Error>> {
+    // Newer Android phones use 16 KB memory pages and only load libraries aligned to them.
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
+        println!("cargo:rustc-link-arg-cdylib=-Wl,-z,max-page-size=16384");
+    }
+
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
 
     // X-03: cargo re-runs this script when any file under the directory changes.

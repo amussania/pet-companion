@@ -120,6 +120,8 @@ proptest! {
             latest = latest.max(now);
             brain.step(input(now, event, minute));
         }
+        // The rest starts at the latest time seen, so ask what the pet is like at that moment.
+        brain.settle(Timestamp(latest));
         let peckish_before = brain.is_peckish();
         brain.begin_away(kind, Timestamp(latest), None);
         let frozen = brain.state();

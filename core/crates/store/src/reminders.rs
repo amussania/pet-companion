@@ -6,9 +6,6 @@ use crate::store::Store;
 use pet_model::{LocalDay, NudgeKind, Timestamp};
 use rusqlite::params;
 
-/// Rows older than this many days are dropped when a new one is written.
-const KEEP_DAYS: i32 = 30;
-
 impl Store {
     /// The kinds of reminder already sent on `day`.
     pub fn reminders_sent_on(&self, day: LocalDay) -> Result<Vec<NudgeKind>, StoreError> {
@@ -23,23 +20,19 @@ impl Store {
         Ok(out)
     }
 
-    /// Records a reminder. Called before it is shown, so it can only ever be over-counted.
+    /// Records a reminder. Called before it is shown, so it can only ever be over-counted. Rows
+    /// are never pruned: a clock that jumps ahead and back must not make the pet forget what it
+    /// already sent, and two small rows a day cost nothing.
     pub fn record_reminder(
         &mut self,
         day: LocalDay,
         kind: NudgeKind,
         at: Timestamp,
     ) -> Result<(), StoreError> {
-        let tx = self.conn.transaction()?;
-        tx.execute(
+        self.conn.execute(
             "INSERT INTO pet_reminders (local_day, kind, sent_at_utc) VALUES (?1, ?2, ?3)",
             params![day.0, kind.code(), at.0],
         )?;
-        tx.execute(
-            "DELETE FROM pet_reminders WHERE local_day < ?1",
-            params![day.0.saturating_sub(KEEP_DAYS)],
-        )?;
-        tx.commit()?;
         Ok(())
     }
 }

@@ -155,3 +155,29 @@ fn windows_wrap_and_empty_windows_hold_nothing() {
     assert!(lead.contains(LocalMinute::new(1430)) && lead.contains(LocalMinute::new(5)));
     assert!(!lead.contains(LocalMinute::new(10)));
 }
+
+#[test]
+fn a_reminder_held_back_at_the_start_of_its_window_still_has_its_chance() {
+    let routine = default_routine();
+    let bedtime = window(NudgeKind::Bedtime, &routine).unwrap();
+    let day = LocalDay(3);
+    assert!(plan(day, &routine).contains(&NudgeKind::Bedtime));
+    let start = i64::from(day.0) * 86_400 + i64::from(bedtime.start.get()) * 60;
+    let next = next_check(Timestamp(start), 0, &routine, &[NudgeKind::Water]).unwrap();
+    assert!(bedtime.contains(LocalMinute::from_utc(next, 0)));
+}
+
+#[test]
+fn a_bedtime_just_after_midnight_brings_one_reminder_not_two() {
+    let routine = Routine {
+        sleep: Some(MinuteWindow::new(10, 7 * 60)),
+        ..awake_all_day_routine()
+    };
+    // Day 2 and day 3 both plan bedtime: 23:45 may bring it, 00:05 the next day may not.
+    let late = LocalMinute::new(23 * 60 + 45);
+    assert_eq!(
+        due(LocalDay(2), late, &routine, &[NudgeKind::Stretch]),
+        Some(NudgeKind::Bedtime)
+    );
+    assert_eq!(due(LocalDay(3), LocalMinute::new(5), &routine, &[]), None);
+}

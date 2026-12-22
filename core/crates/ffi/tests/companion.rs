@@ -124,7 +124,10 @@ fn f02_the_quiz_offers_every_question_and_every_answer_is_accepted() {
             Err(PetError::UnknownCode(_))
         ));
     }
-    assert!(phone.core().pet().unwrap().is_none(), "nothing half made");
+    assert!(
+        phone.core().pet(at(0, 9, 0)).unwrap().is_none(),
+        "nothing half made"
+    );
 }
 
 #[test]
@@ -134,10 +137,10 @@ fn f01_the_first_meeting_waits_in_forever_mode_and_is_played_once() {
         let plan = phone.core().first_meeting().unwrap();
         assert_eq!(plan.autoplay, mode == PetMode::Home);
         assert_eq!(plan.moves[2], "head_tilt", "the quiz's signature move");
-        assert!(!phone.core().pet().unwrap().unwrap().met);
+        assert!(!phone.core().pet(at(0, 9, 0)).unwrap().unwrap().met);
         phone.core().finish_first_meeting(at(0, 9, 5)).unwrap();
         phone.restart(at(0, 9, 6));
-        let card = phone.core().pet().unwrap().unwrap();
+        let card = phone.core().pet(at(0, 9, 0)).unwrap().unwrap();
         assert!(card.met);
         assert_eq!(card.name, "Bruno");
         assert_eq!(card.mode, mode);
@@ -154,7 +157,10 @@ fn there_is_one_pet_per_device_in_m4() {
             .create_pet(new_pet(PetMode::Forever), at(1, 9, 0)),
         Err(PetError::PetExists)
     ));
-    assert_eq!(phone.core().pet().unwrap().unwrap().mode, PetMode::Home);
+    assert_eq!(
+        phone.core().pet(at(0, 9, 0)).unwrap().unwrap().mode,
+        PetMode::Home
+    );
 }
 
 #[test]
@@ -214,6 +220,9 @@ fn f12_one_morning_hello_a_day_even_when_android_restarts_the_app() {
 fn f13_a_week_away_and_a_restart_end_in_one_happy_treat() {
     for mode in MODES {
         let mut phone = Phone::with_pet(mode);
+        let mut settings = phone.core().settings().unwrap();
+        settings.feeding_on = true;
+        phone.core().save_settings(settings).unwrap();
         phone.restart(at(7, 12, 0));
         let v = phone.core().step(PetEvent::Tick, at(7, 12, 0)).unwrap();
         assert!(v.peckish);
@@ -389,7 +398,7 @@ proptest! {
     #[test]
     fn f20_never_more_than_two_a_day_whatever_happens(
         offset in -43_200i32..50_400, quiet in (0u16..1440, 0u16..1440), bedtime in 0u16..1440,
-        looks in prop::collection::vec((-3_600i64..10_800, prop::bool::weighted(0.1), prop::bool::weighted(0.1)), 1..120),
+        looks in prop::collection::vec((prop_oneof![8 => -3_600i64..10_800, 1 => -60 * DAY..60 * DAY], prop::bool::weighted(0.1), prop::bool::weighted(0.1)), 1..120),
     ) {
         let mut phone = Phone::with_pet(PetMode::Home);
         let s = CareSettings {
@@ -425,7 +434,7 @@ proptest! {
 #[test]
 fn a_painting_replaces_the_placeholder_only_when_its_file_is_there() {
     let mut phone = Phone::with_pet(PetMode::Home);
-    let card = phone.core().pet().unwrap().unwrap();
+    let card = phone.core().pet(at(0, 9, 0)).unwrap().unwrap();
     assert_eq!(
         (card.template_id.as_str(), card.art_path),
         ("dog_medium", None)
@@ -453,12 +462,15 @@ fn a_painting_replaces_the_placeholder_only_when_its_file_is_there() {
         .painting_ready("dog_small".into(), "a.png".into())
         .unwrap();
     phone.restart(at(0, 10, 0));
-    let card = phone.core().pet().unwrap().unwrap();
+    let card = phone.core().pet(at(0, 9, 0)).unwrap().unwrap();
     assert_eq!(card.template_id, "dog_small");
     assert_eq!(card.painting_job_id.as_deref(), Some("job-1"));
     assert_eq!(card.art_path, Some(art.display().to_string()));
     std::fs::remove_file(art).unwrap();
-    assert_eq!(phone.core().pet().unwrap().unwrap().art_path, None);
+    assert_eq!(
+        phone.core().pet(at(0, 9, 0)).unwrap().unwrap().art_path,
+        None
+    );
 }
 
 #[test]
@@ -485,7 +497,10 @@ fn x02_deleting_leaves_nothing_on_the_device() {
         "every file is removed"
     );
     // Everything afterwards says so plainly, and deleting again is harmless.
-    assert!(matches!(phone.core().pet(), Err(PetError::Erased)));
+    assert!(matches!(
+        phone.core().pet(at(0, 10, 1)),
+        Err(PetError::Erased)
+    ));
     assert!(matches!(
         phone.core().step(PetEvent::Tick, at(0, 10, 1)),
         Err(PetError::Erased)
@@ -493,5 +508,100 @@ fn x02_deleting_leaves_nothing_on_the_device() {
     assert!(phone.core().settings().is_err());
     phone.core().erase_everything().unwrap();
     phone.restart(at(0, 11, 0));
-    assert!(phone.core().pet().unwrap().is_none(), "a fresh start");
+    assert!(
+        phone.core().pet(at(0, 9, 0)).unwrap().is_none(),
+        "a fresh start"
+    );
+}
+
+#[test]
+fn f20_a_clock_that_jumps_ahead_and_back_does_not_reset_the_cap() {
+    for day in 0..3 {
+        let phone = Phone::with_pet(PetMode::Home);
+        let mut sent = 0;
+        for round in 0..2 {
+            for half_hour in 0..48 {
+                let m = at(day, half_hour / 2, half_hour % 2 * 30);
+                sent += u32::from(phone.core().claim_reminder(m).unwrap().is_some());
+            }
+            assert_eq!(sent, 2, "round {round}");
+            for hour in 0..24 {
+                let _ = phone.core().claim_reminder(at(day + 40, hour, 0)).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn f33_a_rest_that_ended_while_the_app_was_closed_is_over_when_it_opens() {
+    for (kind, reopen) in [("rest", true), ("pause", true), ("pause", false)] {
+        let mut phone = Phone::with_pet(PetMode::Home);
+        phone
+            .core()
+            .begin_away(kind.into(), Some(1), at(0, 10, 0))
+            .unwrap();
+        let during = phone.core().pet(at(0, 12, 0)).unwrap().unwrap();
+        assert_eq!(during.away.unwrap().kind, kind);
+        if reopen {
+            phone.restart(at(9, 10, 0));
+        }
+        let card = phone.core().pet(at(9, 10, 0)).unwrap().unwrap();
+        assert!(card.away.is_none(), "{kind} never ended");
+    }
+}
+
+#[test]
+fn f13_feeding_is_off_in_forever_mode_until_the_person_turns_it_on() {
+    let peckish = |phone: &Phone| {
+        let v = phone.core().step(PetEvent::Tick, at(0, 16, 0)).unwrap();
+        v.peckish
+    };
+    let home = Phone::with_pet(PetMode::Home);
+    assert!(home.core().settings().unwrap().feeding_on);
+    let mut forever = Phone::with_pet(PetMode::Forever);
+    let now = at(0, 16, 0);
+    assert!(!forever.core().pet(now).unwrap().unwrap().feeding);
+    assert!(!peckish(&forever), "a peckish cue nobody asked for");
+    let mut s = forever.core().settings().unwrap();
+    assert!(!s.feeding_on);
+    s.feeding_on = true;
+    forever.core().save_settings(s).unwrap();
+    forever.restart(now);
+    assert!(forever.core().pet(now).unwrap().unwrap().feeding);
+    assert!(peckish(&forever));
+}
+
+#[test]
+fn x02_what_is_on_the_phone_can_be_removed_without_opening_it() {
+    let mut phone = Phone::with_pet(PetMode::Forever);
+    let dir = phone.dir.display().to_string();
+    let art = PathBuf::from(phone.core().art_dir());
+    std::fs::write(art.join("job.img"), b"x").unwrap();
+    phone.core = None;
+    let db = std::fs::read_dir(&phone.dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.is_file())
+        .unwrap();
+    std::fs::write(&db, b"this is not a database at all, it is damaged").unwrap();
+    assert!(PetCore::open(dir.clone(), at(1, 9, 0)).is_err());
+    erase_data_dir(dir.clone()).unwrap();
+    assert!(!db.exists() && !art.exists());
+    phone.restart(at(1, 9, 0));
+    assert!(phone.core().pet(at(1, 9, 0)).unwrap().is_none());
+}
+
+#[test]
+fn x02_a_deleted_painting_leaves_the_plain_pet_and_no_file() {
+    let phone = Phone::with_pet(PetMode::Home);
+    phone.core().painting_started("job-1".into()).unwrap();
+    let file = PathBuf::from(phone.core().art_dir()).join("job-1.img");
+    std::fs::write(&file, b"x").unwrap();
+    phone
+        .core()
+        .painting_ready("dog_medium".into(), "job-1.img".into())
+        .unwrap();
+    let card = phone.core().painting_removed().unwrap();
+    assert!(card.art_path.is_none() && card.painting_job_id.is_none());
+    assert!(!file.exists());
 }

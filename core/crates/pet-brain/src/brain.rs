@@ -38,7 +38,19 @@ pub struct Brain {
     grumbled_at: Option<Timestamp>,
     held_since: Option<Timestamp>,
     last_surprise: Timestamp,
+    feeding: bool,
     rng: SeededRng,
+}
+
+/// A rest or pause as seen at `now`. If it seems to start later, the clock was ahead when it was
+/// chosen: it starts now and keeps its full length (F-33).
+fn started_by(away: Away, now: Timestamp) -> Away {
+    let ahead = away.since.0.saturating_sub(now.0).max(0);
+    Away {
+        since: Timestamp(away.since.0.saturating_sub(ahead)),
+        until: away.until.map(|t| Timestamp(t.0.saturating_sub(ahead))),
+        ..away
+    }
 }
 
 impl Brain {
@@ -62,6 +74,7 @@ impl Brain {
             grumbled_at: None,
             held_since: None,
             last_surprise: now,
+            feeding: true,
             rng: SeededRng::new(seed),
         }
     }
@@ -80,7 +93,7 @@ impl Brain {
         brain.last_interaction = state.last_interaction.min(now);
         brain.last_fed = state.last_fed.min(now);
         brain.hello_day = state.hello_day;
-        brain.away = state.away;
+        brain.away = state.away.map(|a| started_by(a, now));
         brain
     }
 
@@ -96,6 +109,19 @@ impl Brain {
     pub fn with_routine(mut self, routine: Routine) -> Self {
         self.routine = routine;
         self
+    }
+
+    /// Turns the bowl cues on or off (F-13). Off, the pet is never peckish and never sits by its
+    /// bowl; a treat is still welcome.
+    pub fn set_feeding(&mut self, on: bool) {
+        self.feeding = on;
+    }
+
+    /// Catches up with the time without anything happening: a rest or pause whose time is up
+    /// ends (F-33). Used when the app looks at the pet before any event.
+    pub fn settle(&mut self, now: Timestamp) {
+        let now = self.advance(now);
+        self.end_expired(now);
     }
 
     /// Changes the routine of a running brain, from settings.
@@ -143,7 +169,9 @@ impl Brain {
     /// Whether the pet would like a snack. A cue only: it changes no mood and harms nothing,
     /// however long it lasts (F-13, rule 1). Never while the pet rests.
     pub fn is_peckish(&self) -> bool {
-        self.away.is_none() && self.clock.seconds_since(self.last_fed) >= PECKISH_AFTER_SECS
+        self.feeding
+            && self.away.is_none()
+            && self.clock.seconds_since(self.last_fed) >= PECKISH_AFTER_SECS
     }
 
     /// Starts a rest or pause (F-33). Nothing about the pet changes until it ends.
@@ -226,10 +254,25 @@ impl Brain {
         shape_behaviour(raw, self.mode)
     }
 
-    /// Moves the brain's clock forward and returns it. It never moves back.
+    /// Moves the brain's clock to `now`. If the device's clock was ahead and has been put right,
+    /// everything that happened "later than now" counts as happening now: no time has passed,
+    /// and time runs on normally from here.
     fn advance(&mut self, now: Timestamp) -> Timestamp {
-        self.clock = self.clock.max(now);
-        self.clock
+        if now < self.clock {
+            for t in [
+                &mut self.last_interaction,
+                &mut self.last_fed,
+                &mut self.last_tap,
+                &mut self.last_surprise,
+            ] {
+                *t = (*t).min(now);
+            }
+            self.grumbled_at = self.grumbled_at.map(|t| t.min(now));
+            self.held_since = self.held_since.map(|t| t.min(now));
+            self.away = self.away.map(|a| started_by(a, now));
+        }
+        self.clock = now;
+        now
     }
 
     /// Ends a rest or pause whose chosen time is up.
@@ -298,7 +341,12 @@ impl Brain {
         if self.in_sleep(minute) {
             return Behaviour::SleepCurled;
         }
-        let morning_has_come = self.routine.sleep.is_some() || minute.get() >= MORNING_START_MINUTE;
+        // With a bedtime after midnight, the late evening is not yet morning.
+        let morning_starts = self
+            .routine
+            .sleep
+            .map_or(MORNING_START_MINUTE, |s| s.end.get());
+        let morning_has_come = minute.get() >= morning_starts;
         if morning_has_come && self.hello_day != Some(day) {
             self.hello_day = Some(day);
             Behaviour::MorningHello

@@ -17,7 +17,7 @@ mod quiz;
 mod records;
 
 pub use care_settings::CareSettings;
-pub use companion::PetCore;
+pub use companion::{PetCore, erase_data_dir};
 pub use error::PetError;
 pub use quiz::{QuizAnswer, QuizQuestion, quiz_questions};
 pub use records::{

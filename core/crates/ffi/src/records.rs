@@ -178,6 +178,8 @@ pub struct PetCard {
     pub days_together: u32,
     /// The rest or pause in progress.
     pub away: Option<AwayInfo>,
+    /// Whether to offer treats (F-13). In Forever mode only once the person turned it on.
+    pub feeding: bool,
 }
 
 /// What to show now.

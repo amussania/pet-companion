@@ -55,8 +55,9 @@ pub const WATER_END_MINUTE: u16 = 13 * 60;
 pub const STRETCH_START_MINUTE: u16 = 15 * 60 + 30;
 /// End of the stretch reminder's window.
 pub const STRETCH_END_MINUTE: u16 = 18 * 60;
-/// How soon to look again when a due reminder was held back.
-pub const REMINDER_RETRY_SECS: i64 = 30 * 60;
+/// How soon to look again when a due reminder was held back. Much shorter than the shortest
+/// window, so a reminder held back at its start still has its chance.
+pub const REMINDER_RETRY_SECS: i64 = 10 * 60;
 
 /// The routine a new pet starts with, until the person changes it in settings.
 pub fn default_routine() -> Routine {

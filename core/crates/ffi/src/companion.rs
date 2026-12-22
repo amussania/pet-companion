@@ -84,10 +84,17 @@ fn wake(store: &Store, pet: Pet, now: Timestamp) -> Result<Live, PetError> {
         ),
         None => Brain::new(pet.mode(), pet.traits(), now, seed),
     };
-    let brain = brain
+    let mut brain = brain
         .with_species(look.species)
         .with_routine(settings.routine());
-    Ok(Live { pet, look, brain })
+    brain.set_feeding(settings.feeding_on);
+    let saved = brain.state();
+    brain.settle(now);
+    let live = Live { pet, look, brain };
+    if live.brain.state() != saved {
+        save_care(store, &live)?;
+    }
+    Ok(live)
 }
 
 fn new_look(species: Species, pet: &Pet) -> Look {
@@ -161,6 +168,7 @@ impl PetCore {
                 kind: a.kind.code().to_owned(),
                 until_utc: a.until.map(|t| t.0),
             }),
+            feeding: CareSettings::load(store)?.feeding_on,
         })
     }
 }
@@ -215,14 +223,20 @@ impl PetCore {
         }))
     }
 
-    /// The pet on this device, or `None` before onboarding.
-    pub fn pet(&self) -> Result<Option<PetCard>, PetError> {
-        let inner = self.lock();
-        let open = inner.as_ref().ok_or(PetError::Erased)?;
-        open.live
-            .as_ref()
-            .map(|live| self.card(&open.store, live))
-            .transpose()
+    /// The pet on this device, or `None` before onboarding. A rest or pause whose time is up
+    /// has ended by the time this returns (F-33).
+    pub fn pet(&self, moment: Moment) -> Result<Option<PetCard>, PetError> {
+        let mut inner = self.lock();
+        let Open { store, live } = inner.as_mut().ok_or(PetError::Erased)?;
+        let Some(live) = live.as_mut() else {
+            return Ok(None);
+        };
+        let before = live.brain.state();
+        live.brain.settle(moment.at());
+        if live.brain.state() != before {
+            save_care(store, live)?;
+        }
+        self.card(store, live).map(Some)
     }
 
     /// Creates the pet from onboarding (F-02). The mode is the person's own choice (X-04).
@@ -356,6 +370,7 @@ impl PetCore {
         settings.save(store)?;
         if let Some(live) = live {
             live.brain.set_routine(settings.routine());
+            live.brain.set_feeding(settings.feeding_on);
         }
         Ok(())
     }
@@ -450,6 +465,22 @@ impl PetCore {
         })
     }
 
+    /// The person deleted the painting: forgets it and removes its files from this device. The
+    /// pet is drawn as the plain stand-in again.
+    pub fn painting_removed(&self) -> Result<PetCard, PetError> {
+        self.with_pet(|store, live| {
+            let look = Look {
+                painting_job_id: None,
+                art_file: None,
+                ..live.look.clone()
+            };
+            store.save_look(live.pet.id(), &look)?;
+            live.look = look;
+            remove_dir(&self.dir.join(ART_DIR))?;
+            self.card(store, live)
+        })
+    }
+
     /// The private folder paintings are saved in.
     pub fn art_dir(&self) -> String {
         self.dir.join(ART_DIR).display().to_string()
@@ -472,6 +503,15 @@ impl PetCore {
         }
         remove_dir(&self.dir.join(ART_DIR))
     }
+}
+
+/// Removes everything a `PetCore` kept in `data_dir` without opening it, for when its database
+/// cannot be read (X-02). The same promise as `erase_everything`; no `PetCore` may be open there.
+#[uniffi::export]
+pub fn erase_data_dir(data_dir: String) -> Result<(), PetError> {
+    let dir = PathBuf::from(data_dir);
+    Store::remove_files(&dir.join(DB_FILE))?;
+    remove_dir(&dir.join(ART_DIR))
 }
 
 fn remove_dir(dir: &Path) -> Result<(), PetError> {
