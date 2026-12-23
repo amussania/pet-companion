@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -74,7 +73,8 @@ fun PaintingScreen(
     val job = ui.painting
     val card by graph.pets.card.collectAsState()
     val path = card?.artPath
-    val art by produceState<ImageBitmap?>(null, path) { value = loadArt(path)?.asImageBitmap() }
+    var art by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path) { art = loadArt(path)?.asImageBitmap() }
     // Finished means the picture is here on the phone, not only painted.
     val ready = job?.status == "done" && hasPainting(card, job.id)
     val owner = LocalLifecycleOwner.current
