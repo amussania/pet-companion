@@ -141,11 +141,23 @@ jobs:
           sed -i 's/java\.lang\.ref\.Reference\.reachabilityFence(/app.petcompanion.pet.keepAlive(/' "$bindings"
           grep -q 'app\.petcompanion\.pet\.keepAlive(' "$bindings"
           ! grep -q 'reachabilityFence(' "$bindings"
+      # The backend's address comes from the repository variable PET_API_BASE_URL (not a secret).
+      # Unset means empty: the app then says it cannot connect, as before.
       - name: Format, lint, test and build the Android app (M4 debug APK, unsigned for release)
         working-directory: apps/android
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          gradle --no-daemon ktlintCheck lintDebug testDebugUnitTest assembleDebug
+          gradle --no-daemon -PpetApiBaseUrl="${{ vars.PET_API_BASE_URL }}" ktlintCheck lintDebug testDebugUnitTest assembleDebug
+      # QC-NOTE: new pin, commit of tag v4.6.2 read with git ls-remote on 2026-12-23. The debug APK
+      # for AV's phone run (M4). Each run signs with a fresh debug key, so a later APK cannot
+      # update an installed one: the old app, and its pet, must be removed first.
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pet-debug-apk
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 90
 
   ios:
     runs-on: macos-latest

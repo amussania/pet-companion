@@ -32,6 +32,7 @@ pub mod images;
 mod jobs;
 mod keys;
 mod likeness;
+pub mod local_media;
 mod own_data;
 mod photos;
 pub mod ports;

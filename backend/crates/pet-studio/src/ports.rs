@@ -148,6 +148,7 @@ pub trait PlanLookup: Send + Sync {
 ///
 // QC-NOTE: the S3 + CloudFront adapter must implement this trait and
 // pet_accounts::ports::ObjectStore together, in one change, before production writes any object.
+// crate::local_media::LocalMedia does both for local mode only.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NoMediaStoreYet;
 

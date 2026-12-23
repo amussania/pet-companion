@@ -1402,6 +1402,7 @@ name = "pet-api"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "http-body-util",
  "pet-accounts",
@@ -1488,6 +1489,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
+ "getrandom 0.3.4",
  "pet-accounts",
  "pet-db",
  "reqwest",

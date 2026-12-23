@@ -116,7 +116,8 @@ impl ConsentMailer for NoConsentMailer {
 // QC-NOTE: M3 (pet-studio) is the first module that writes objects, but its production media store
 // is pet_studio::ports::NoMediaStoreYet, which refuses every upload, so this stays truthful. The
 // S3 adapter must implement this trait and pet_studio::ports::MediaStore together, in one change,
-// before production writes any object. Tests use pet_studio::testing::MemoryMedia for both.
+// before production writes any object. Local mode uses pet_studio::local_media::LocalMedia for
+// both, and tests use pet_studio::testing::MemoryMedia.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NoObjectsWrittenYet;
 

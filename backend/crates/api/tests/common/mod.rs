@@ -101,6 +101,19 @@ pub fn studio_config() -> StudioConfig {
     }
 }
 
+/// The accounts settings the tests run with.
+pub fn accounts_config(opts: Options) -> AccountsConfig {
+    AccountsConfig {
+        session_ttl: SESSION_TTL,
+        consent_request_ttl: CONSENT_TTL,
+        minor_signups: opts.minor_signups,
+        max_failed_logins: MAX_FAILED,
+        lockout: LOCKOUT,
+        max_concurrent_password_checks: opts.max_concurrent_password_checks,
+        password_check_wait: std::time::Duration::from_secs(2),
+    }
+}
+
 pub struct Reply {
     pub status: StatusCode,
     pub headers: HeaderMap,
@@ -127,15 +140,7 @@ pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
     } else {
         Arc::new(NoConsentMailer)
     };
-    let config = AccountsConfig {
-        session_ttl: SESSION_TTL,
-        consent_request_ttl: CONSENT_TTL,
-        minor_signups: opts.minor_signups,
-        max_failed_logins: MAX_FAILED,
-        lockout: LOCKOUT,
-        max_concurrent_password_checks: opts.max_concurrent_password_checks,
-        password_check_wait: std::time::Duration::from_secs(2),
-    };
+    let config = accounts_config(opts);
     let ports = Ports {
         parent_verifier,
         consent_mailer,

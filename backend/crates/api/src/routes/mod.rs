@@ -6,6 +6,7 @@ pub(crate) mod age_gate;
 pub(crate) mod artist;
 pub(crate) mod consent;
 pub(crate) mod health;
+pub(crate) mod local_media;
 pub(crate) mod sessions;
 pub(crate) mod studio;
 

@@ -1,12 +1,14 @@
 //! The router: routes, a small body limit and security headers on every response.
 
 use crate::error::ApiError;
-use crate::routes::{account, age_gate, artist, consent, health, sessions, studio};
+use crate::routes::{account, age_gate, artist, consent, health, local_media, sessions, studio};
 use crate::state::AppState;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderName, HeaderValue, header};
 use axum::routing::{delete, get, post, put};
+use pet_studio::local_media::LocalMedia;
+use std::sync::Arc;
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
@@ -35,6 +37,12 @@ fn security_headers(router: Router) -> Router {
 
 /// Builds the service router.
 pub fn router(state: AppState) -> Router {
+    router_with_local_media(state, None)
+}
+
+/// Builds the service router, with the signed-link stand-in route when `media` is given (local
+/// mode only, [`crate::local`]).
+pub fn router_with_local_media(state: AppState, media: Option<Arc<LocalMedia>>) -> Router {
     // Image uploads are the only large bodies: the photo limit from config (plus a little room so
     // the studio, not the framework, answers "too large"), and the artist fix limit.
     let photo_limit = DefaultBodyLimit::max(state.studio.config().max_photo_bytes + 1);
@@ -113,5 +121,10 @@ pub fn router(state: AppState) -> Router {
                 ),
         )
         .with_state(state);
+    // Merged after the request log above, so it is not logged: its path holds the link's token.
+    let routes = match media {
+        Some(media) => routes.merge(local_media::routes(media)),
+        None => routes,
+    };
     security_headers(routes)
 }

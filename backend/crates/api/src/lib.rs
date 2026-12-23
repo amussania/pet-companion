@@ -9,10 +9,11 @@ pub mod config;
 pub mod copy;
 pub mod error;
 mod extract;
+pub mod local;
 mod routes;
 mod sources;
 pub mod state;
 
-pub use app::router;
+pub use app::{router, router_with_local_media};
 pub use sources::account_data_sources;
 pub use state::AppState;
