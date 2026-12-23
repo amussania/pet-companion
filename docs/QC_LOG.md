@@ -159,3 +159,9 @@ Tests run (pet-m2-pg postgres:16 up): cargo fmt --all --check clean; cargo clipp
 Not run here: the unix symlink test, the CI edits, a real phone, a tunnel, Gemini with a real key.
 Ledger: unchanged. M4 rows stay PASS; the milestone stays open on the 24 h phone run.
 Next: push 47eb9ed and this entry; watch ci.yml (android artifact step, backend unix symlink test); then AV sets PET_API_BASE_URL and runs the phone.
+
+### Closure, 2026-12-24 00:45 IST · local-M4 backend pushed (5813cb1) and CI green; APK artifact pet-debug-apk exists; PET_API_BASE_URL still unset
+Pushed 47eb9ed + 5813cb1 to origin/main. CI run 51407660550 on 5813cb1: all 5 jobs success (backend, terraform, windows, ios, android); qc-gate 51407660681 success.
+First proof of the two things open before: backend job ran `local_media::tests::symlinks_are_never_followed ... ok` (Linux symlink path); android job `BUILD SUCCESSFUL in 6m 11s` and "Keep the debug APK" uploaded `pet-debug-apk.zip` (11,640,647 bytes, artifact id 17695231849, expires ~90 days from 2026-12-23T18:44Z).
+IMPORTANT for AV: repository variable PET_API_BASE_URL is still unset (0 variables in the repo), so this APK was built with an empty backend address: it installs and opens on Welcome, then stops at the age gate with "can't connect". Set PET_API_BASE_URL to the tunnel's https address, push anything (or re-run the android job on main), and download the artifact from THAT run. The current artifact id is only useful to test install/UI, not the backend path.
+No code changed in this entry. Ledger unchanged; M4 rows PASS, milestone open on AV's 24 h phone run.
