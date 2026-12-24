@@ -33,6 +33,17 @@ data class Move(
     fun matrixValues(): FloatArray = floatArrayOf(a, c, tx, b, d, ty, 0f, 0f, 1f)
 }
 
+/** This move first, and [next] after it. */
+fun Move.then(next: Move): Move =
+    Move(
+        a = next.a * a + next.c * b,
+        b = next.b * a + next.d * b,
+        c = next.a * c + next.c * d,
+        d = next.b * c + next.d * d,
+        tx = next.a * tx + next.c * ty + next.tx,
+        ty = next.b * tx + next.d * ty + next.ty,
+    )
+
 /** Stretches by [wide] and [tall] and leans by [degrees], all about one fixed point. */
 fun moveAbout(
     x: Float,

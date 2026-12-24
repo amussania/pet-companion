@@ -2,7 +2,7 @@ package app.petcompanion
 
 import android.content.Context
 import app.petcompanion.anim.PetAnimators
-import app.petcompanion.anim.SpritePetView
+import app.petcompanion.anim.petAnimators
 import app.petcompanion.core.PetCore
 import app.petcompanion.core.eraseDataDir
 import app.petcompanion.flow.AccountModel
@@ -24,7 +24,6 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
-import java.io.IOException
 
 /** Builds the app's objects once and connects them. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -72,17 +71,5 @@ class AppGraph(
     val model = AppModel(ui, pets, session, phone, settings) { scope.launch { studio.lookQuietly() } }
 
     /** An animator for a body template. [context] is a screen's or a window's own context. */
-    fun animators(context: Context) =
-        PetAnimators(
-            hasAsset = { path -> hasAsset(path) },
-            placeholder = { SpritePetView(context) },
-        )
-
-    private fun hasAsset(path: String): Boolean =
-        try {
-            app.assets.open(path).close()
-            true
-        } catch (_: IOException) {
-            false
-        }
+    fun animators(context: Context): PetAnimators = petAnimators(context)
 }

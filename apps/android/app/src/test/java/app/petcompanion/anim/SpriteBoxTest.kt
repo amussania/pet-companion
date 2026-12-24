@@ -65,6 +65,15 @@ class SpriteBoxTest {
         assertEquals(box.top, move.map(box.left, box.top).y, 0.01f)
     }
 
+    @Test
+    fun oneMoveAfterAnotherIsTheSameAsBothInTurn() {
+        val first = moveAbout(30f, 40f, 1.1f, 0.9f, 12f)
+        val second = moveAbout(-5f, 60f, -0.7f, 1.2f, -8f)
+        val halfway = first.map(17f, 23f)
+        assertEquals(second.map(halfway.x, halfway.y).x, first.then(second).map(17f, 23f).x, 0.001f)
+        assertEquals(second.map(halfway.x, halfway.y).y, first.then(second).map(17f, 23f).y, 0.001f)
+    }
+
     /** Before the window has a size there is nothing to place, and nothing breaks. */
     @Test
     fun anEmptyWindowOrPictureGivesAnEmptyBox() {

@@ -6,7 +6,7 @@ Every decision about the pet comes from the shared Rust core (`core/crates/ffi`,
 | Package | What it does |
 | --- | --- |
 | `pet` | The one way to the Rust core (`PetHost`), copy lines, vibration |
-| `anim` | `PetAnimator`, the only drawing interface, and the stand-in pet (docs/adr/0003, docs/adr/0004) |
+| `anim` | `PetAnimator`, the only drawing interface, the stand-in sprite and the cut-out puppet (docs/adr/0003, docs/adr/0004) |
 | `stage` | Touches, walking and the ball, shared by the room and the overlay |
 | `overlay` | The pet over other apps: a foreground service and small windows |
 | `reminders` | One loose alarm, the notifications and the receivers |

@@ -74,4 +74,16 @@ class MotionTest {
         assertSame(stand, PetAnimators({ true }, { stand }, { null }).animatorFor("dog_medium"))
         assertSame(rive, PetAnimators({ it == "art/cat.riv" }, { stand }, { rive }).animatorFor("cat"))
     }
+
+    /** ADR 0004: a body with a puppet gets it, and every other body gets the sprite. */
+    @Test
+    fun aPuppetComesBeforeThePlaceholderAndAfterRive() {
+        val stand = NamedAnimator("placeholder")
+        val cutOut = NamedAnimator("puppet")
+        val rive = NamedAnimator("rive")
+        val puppet = { id: String -> cutOut.takeIf { id == "cat" } }
+        assertSame(cutOut, PetAnimators({ false }, { stand }, puppet = puppet).animatorFor("cat"))
+        assertSame(stand, PetAnimators({ false }, { stand }, puppet = puppet).animatorFor("dog_small"))
+        assertSame(rive, PetAnimators({ true }, { stand }, { rive }, puppet).animatorFor("cat"))
+    }
 }

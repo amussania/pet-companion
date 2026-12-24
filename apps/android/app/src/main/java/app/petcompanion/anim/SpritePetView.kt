@@ -4,9 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.RectF
 import android.view.View
 
 /**
@@ -23,10 +20,7 @@ class SpritePetView(
 ) : View(context),
     PetAnimator,
     WalkingPet {
-    private val shape = PlainShape()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val drawn = Matrix()
-    private val place = RectF()
+    private val sprite = SpriteDrawing()
     private var art: Bitmap? = null
     private var motion = Motion.BREATHE
     private var pose = Motion.BREATHE.poseAt(0f)
@@ -68,20 +62,6 @@ class SpritePetView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val now = walking?.let(::stepPose) ?: pose
-        val picture = art
-        val box = spriteBox(width, height, picture?.width ?: 1, picture?.height ?: 1)
-        val move = poseMove(now, box.footX, box.bottom, box.unit, mirrored(facing, now.turned))
-        drawn.setValues(move.matrixValues())
-        canvas.save()
-        canvas.concat(drawn)
-        if (picture == null) {
-            val radius = box.unit * GROUND
-            shape.draw(canvas, box.footX, box.bottom - radius, radius, motion)
-        } else {
-            place.set(box.left, box.top, box.right, box.bottom)
-            canvas.drawBitmap(picture, null, place, paint)
-        }
-        canvas.restore()
+        sprite.draw(canvas, this, art, motion, walking?.let(::stepPose) ?: pose, facing)
     }
 }

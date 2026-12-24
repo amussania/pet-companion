@@ -49,16 +49,34 @@ runs once and stops, and the steps are driven by the walk itself, so they end wi
 the pet on every frame, where before it only moved the window, so a run done with the round placeholder does
 not count for this one.
 
+## How the puppet works
+
+- `assets/puppet/<template_id>/manifest.json` lists the layers: part, file, place, pivot and drawing order.
+  Anything missing or odd in it means no puppet, and the sprite is shown. So does a layer that cannot be read.
+- `PetAnimators` picks: Rive if there is ever one, then the puppet, then the sprite. Nothing outside `anim`
+  knows which it got.
+- The place in the window is worked out from the layers, so that no pose pushes one out of the 96dp window.
+- `tools/puppet_layers.py` (Pillow, dev-time only, not shipped) cuts a transparent sprite into prototype
+  layers by hand-given boxes. They are for trying the movements, not final art.
+
 ## Rule 7
 
 No pose leans more than 15 degrees, goes below the ground line, or gets flatter than 0.7 of its height.
-`MotionTest` and `WalkTest` check every sprite pose.
+`MotionTest` and `WalkTest` check every sprite pose. `PuppetPoseTest` checks every puppet pose, where the 15
+degrees are for the lean of the whole pet and the turn of a part added together, tail included.
 
 ## Limits
 
 - The sprite and any layers cut from it are **not shippable art**.
 - A painting with a painted background shows as a rectangle. Only a transparent PNG stands free, and the
   art provider's paintings are not transparent today.
+- A cut-out cannot really curl up. The nap lies low, tucks the head and tail in and shuts the eyes. A curled
+  drawing from the artist would be better.
+- Turning away is a mirror picture, so a pet drawn from the front still shows its face. A drawing from
+  behind would be better.
+- Layers belong to a body template, so for now every pet with that body looks the same and its own painting
+  is not shown. That must be solved before any puppet ships.
+- No layers are in the repository. Whether to add prototype ones is AV's call (docs/OPEN_QUESTIONS.md).
 - Which way a painting looks is not recorded anywhere, so left is assumed.
 - The first meeting's shareable clip (F-01) still waits for approved art.
 - CLAUDE.md sections 3 and 4 and docs/HERMES_QC_BRIEF.md still say Rive. AV is asked to approve new wording
