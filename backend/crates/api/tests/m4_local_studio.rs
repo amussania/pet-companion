@@ -1,6 +1,6 @@
 //! Local mode for the M4 phone run (F-03): the real router, disk store, in-process queue and
-//! worker, from photo to painting. Only the art generator is a fake; nothing here reaches the
-//! network. Production's refusing ports are covered in `f03_coat_and_tweak.rs` and `local.rs`.
+//! worker, from photo to painting. Only the art generator is a fake (or, in one test, a file on disk);
+//! nothing here reaches the network. Production's refusing ports are covered in `f03_coat_and_tweak.rs` and `local.rs`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -13,7 +13,7 @@ use http_body_util::BodyExt;
 use pet_accounts::{Accounts, Ports};
 use pet_api::local::{self, choose_storage};
 use pet_api::{AppState, account_data_sources, router_with_local_media};
-use pet_studio::ports::GenError;
+use pet_studio::ports::{ArtGenerator, GenError};
 use pet_studio::testing::{FakeBehaviour, jpeg_bytes, png_bytes};
 use pet_studio::{Studio, StudioPorts};
 use serde_json::{Value, json};
@@ -42,6 +42,11 @@ impl Drop for LocalApp {
 }
 
 async fn local_app(pool: PgPool) -> LocalApp {
+    local_app_with(pool, None).await
+}
+
+/// `generator` replaces the fake one.
+async fn local_app_with(pool: PgPool, generator: Option<Arc<dyn ArtGenerator>>) -> LocalApp {
     let base = app(pool.clone()).await;
     let dir = std::env::temp_dir().join(format!("pet-local-studio-{}", Uuid::new_v4()));
     let path = dir.to_str().expect("path").to_owned();
@@ -75,7 +80,7 @@ async fn local_app(pool: PgPool) -> LocalApp {
         StudioPorts {
             media: storage.media,
             queue: storage.queue,
-            generator: base.generator.clone(),
+            generator: generator.unwrap_or_else(|| base.generator.clone()),
             likeness: base.likeness.clone(),
             plans: base.plans.clone(),
         },
@@ -184,6 +189,31 @@ async fn a_photo_becomes_a_painting_the_phone_can_download(pool: PgPool) {
     );
     let (status, ..) = fetch(&l.app.router, Method::GET, &path).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrator = "pet_db::MIGRATOR")]
+async fn an_art_file_becomes_the_painting_with_the_owners_size(pool: PgPool) {
+    let file = std::env::temp_dir().join(format!("pet-art-{}.jpg", Uuid::new_v4()));
+    std::fs::write(&file, jpeg_bytes(9)).expect("write");
+    let get =
+        |name: &str| (name == local::ART_FILE_VAR).then(|| file.to_str().expect("path").to_owned());
+    let Ok(chosen) = local::choose_generator(get, true) else {
+        panic!("the art file is accepted without a key");
+    };
+    let l = local_app_with(pool, Some(chosen.into_port())).await;
+    let (_, token) = l.app.sign_up_adult("owner@example.com").await;
+    let pet = Uuid::new_v4().to_string();
+    let photo = l.app.upload_photo(&token, &pet, 5).await;
+    let job = l.app.start_painting(&token, &pet, &photo, "home").await;
+    let done = job_when(&l.app, &token, &job, "done").await;
+    assert_eq!(done["template"], "dog_small", "the owner said small");
+
+    let (status, headers, bytes) =
+        fetch(&l.app.router, Method::GET, &path_of(&done["art_url"])).await;
+    let _ = std::fs::remove_file(&file);
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "image/jpeg");
+    assert_eq!(bytes, jpeg_bytes(9), "the file, not the uploaded photo");
 }
 
 #[sqlx::test(migrator = "pet_db::MIGRATOR")]

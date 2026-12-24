@@ -92,6 +92,32 @@ same with a Postgres service container (`backend` job in `ci.yml`, and `qc-gate.
 CI job cannot run service containers, so it lints and tests the workspace with the four backend
 crates excluded; the `backend` job covers them.
 
+## Local backend for the phone run (M4)
+
+For the 24-hour phone run, `pet-api` runs on AV's machine behind an HTTPS tunnel, with test data
+only. Local mode is off unless `PET_LOCAL_MEDIA_DIR` is set.
+
+| Variable | What it does |
+| --- | --- |
+| `PET_LOCAL_MEDIA_DIR` | Turns local mode on. A full path to a folder outside the repository, where photos and paintings are kept |
+| `PET_PUBLIC_BASE_URL` | The tunnel's `https://` address. Without it, finished paintings cannot be opened |
+| `PET_LOCAL_ART_FILE` | Optional. A full path to a finished painting (JPEG or PNG, at most 20 MiB). Every painting is then this picture |
+
+With `PET_LOCAL_ART_FILE` set in local mode, Gemini is not used: `GEMINI_API_KEY` is not needed and
+no photo is sent to Gemini. Things to know:
+
+- The file is not matched to the pet. Every pet, and every "does this look like them?" repaint,
+  gets the same picture. The body follows the size the owner chose.
+- `pet-api` does not start if the path is relative, or the file is missing, unreadable, too large or
+  not a JPEG or PNG. The message is `PET_LOCAL_ART_FILE has an invalid value`; it never shows the path.
+- The file is read again for every painting, so it can be replaced without a restart. If it has
+  gone bad by then, that painting fails (`generator_failed`) and can be tried again, within the
+  usual number of tries.
+- Unset or empty, or with local mode off, the generator is Gemini and `GEMINI_API_KEY` must be set.
+
+Such a run shows the app, the queue and the overlay working. It says nothing about Gemini or about
+how good a likeness is.
+
 ## Gate 2: Hermes review
 
 Hermes reads, in this order: newest `docs/BUILD_LOG.md` entry, any `// QC-NOTE:` lines,

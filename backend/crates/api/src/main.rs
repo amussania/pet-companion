@@ -8,9 +8,8 @@ use pet_accounts::clock::SystemClock;
 use pet_accounts::ports::{NoCacheYet, NoConsentMailer, NoParentVerifier};
 use pet_accounts::{Accounts, Ports};
 use pet_api::config::ApiConfig;
-use pet_api::local::{self, choose_storage};
+use pet_api::local::{self, Generator, choose_generator, choose_storage};
 use pet_api::{AppState, account_data_sources, copy, router_with_local_media};
-use pet_studio::gemini::{GeminiApiKey, GeminiArtGenerator};
 use pet_studio::ports::{NoBillingYet, NoLikenessPaymentsYet};
 use pet_studio::{Studio, StudioPorts};
 use std::sync::Arc;
@@ -30,14 +29,19 @@ async fn main() -> anyhow::Result<()> {
 
     copy::check().map_err(|e| anyhow::anyhow!("{e}"))?;
     let config = ApiConfig::from_env(|k| std::env::var(k).ok())?;
-    // The Gemini API key: read once, here, from GEMINI_API_KEY and nowhere else (AV, 2026-12-21).
-    // Missing or empty stops the service with a message that names the variable, never a value.
-    let gemini_key = GeminiApiKey::from_env(|k| std::env::var(k).ok())?;
-    let generator = GeminiArtGenerator::new(gemini_key)?;
-    let pool = pet_db::connect(&config.database_url, config.db_max_connections).await?;
-
     // Production refuses uploads and paintings; local mode (PET_LOCAL_MEDIA_DIR) keeps them here.
     let storage = choose_storage(|k| std::env::var(k).ok(), Arc::new(SystemClock))?;
+    // The Gemini API key: read once, in here, from GEMINI_API_KEY and nowhere else (AV,
+    // 2026-12-21). Missing or empty stops the service with a message that names the variable, never
+    // a value. Only local mode with PET_LOCAL_ART_FILE runs without Gemini (AV, 2026-12-24).
+    let generator = choose_generator(|k| std::env::var(k).ok(), storage.local.is_some())?;
+    if matches!(generator, Generator::File(_)) {
+        tracing::warn!(
+            "every painting is the picture in {}; Gemini is not used",
+            local::ART_FILE_VAR
+        );
+    }
+    let pool = pet_db::connect(&config.database_url, config.db_max_connections).await?;
 
     // QC-NOTE: M2 production ports. The parent verifier and consent mailer are not chosen yet, so
     // under-18 sign-up fails closed ("not available") even when MINOR_SIGNUPS=enabled. No module
@@ -52,11 +56,11 @@ async fn main() -> anyhow::Result<()> {
     // CLAUDE.md s9), so outside local mode choose_storage gives the refusing ports: uploads and new
     // jobs are refused ("not available") and nothing is written;
     // billing (M8) is absent, so no likeness check is unlocked and no plan repaint is granted.
-    // Only the Gemini generator is real, and outside local mode no job reaches it.
+    // Only the generator is real (Gemini), and outside local mode no job reaches it.
     let studio_ports = StudioPorts {
         media: storage.media.clone(),
         queue: storage.queue,
-        generator: Arc::new(generator),
+        generator: generator.into_port(),
         likeness: Arc::new(NoLikenessPaymentsYet),
         plans: Arc::new(NoBillingYet),
     };

@@ -7,6 +7,9 @@
 //! returns exactly the production ports: every upload and every new painting is refused and
 //! nothing is written.
 //!
+//! In local mode `PET_LOCAL_ART_FILE` can also name a finished painting to hand out instead of
+//! asking Gemini ([`choose_generator`]; AV, 2026-12-24).
+//!
 // QC-NOTE: the queue lives in memory. Stopping the service forgets waiting jobs and leaves one
 // that was being painted "running"; neither can be retried from the app. The durable queue and
 // the stale-job sweep come with the SQS adapter (docs/OPEN_QUESTIONS.md, 2026-12-22 and 23).
@@ -16,9 +19,17 @@ use async_trait::async_trait;
 use pet_accounts::clock::Clock;
 use pet_accounts::ports::{NoObjectsWrittenYet, ObjectStore, PortError};
 use pet_studio::Studio;
+use pet_studio::gemini::client::ClientBuildError;
+use pet_studio::gemini::{GeminiApiKey, GeminiArtGenerator, MissingGeminiKey};
+use pet_studio::images::{self, ImageType};
 use pet_studio::local_media::LocalMedia;
-use pet_studio::ports::{JobQueue, MediaStore, NoJobQueueYet, NoMediaStoreYet};
-use std::path::Path;
+use pet_studio::ports::{
+    ArtGenerator, GenError, Image, JobQueue, MediaStore, NoJobQueueYet, NoMediaStoreYet,
+    PaintRequest, Painting,
+};
+use pet_studio::worker::MAX_ART_BYTES;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -28,6 +39,11 @@ use uuid::Uuid;
 pub const MEDIA_DIR_VAR: &str = "PET_LOCAL_MEDIA_DIR";
 /// The HTTPS address the phone reaches this backend at (the tunnel). Needed to make links.
 pub const PUBLIC_URL_VAR: &str = "PET_PUBLIC_BASE_URL";
+/// In local mode only: a finished painting (a full path to a JPEG or PNG) to hand out instead of
+/// asking Gemini.
+pub const ART_FILE_VAR: &str = "PET_LOCAL_ART_FILE";
+/// The fixed label for a painting file that cannot be used.
+pub const ART_FILE_UNUSABLE: &str = "local_art_unusable";
 /// How long the worker waits before trying a job again when the database is down.
 pub const RETRY_AFTER: Duration = Duration::from_secs(5);
 
@@ -94,6 +110,115 @@ pub fn choose_storage(
     })
 }
 
+/// A ready-made painting on disk, handed out for every job (AV, 2026-12-24), so the phone run
+/// needs no Gemini billing. The owner's photo is never read or sent. The path is never logged and
+/// never put in an error; there is no `Debug`, so it cannot be printed by accident either.
+//
+// QC-NOTE: "valid" means what it means for uploads and Gemini's paintings: the first bytes say
+// JPEG or PNG (pet_studio::images::check). The picture is not decoded, so a cut-off file passes.
+pub struct ArtFile {
+    path: PathBuf,
+}
+
+impl ArtFile {
+    /// Accepts a full path to a JPEG or PNG of at most [`MAX_ART_BYTES`]; anything else is
+    /// `Failed(`[`ART_FILE_UNUSABLE`]`)`.
+    pub fn open(path: &Path) -> Result<Self, GenError> {
+        read_art(path)?;
+        Ok(Self {
+            path: path.to_owned(),
+        })
+    }
+}
+
+/// Reads and checks the painting. Used at startup and again for every job, so a file replaced
+/// while the service runs is used, and one that went bad is refused.
+fn read_art(path: &Path) -> Result<Image, GenError> {
+    let unusable = GenError::Failed(ART_FILE_UNUSABLE);
+    // Checked before opening: only a plain file, never a folder, pipe or device.
+    if !path.is_absolute() || !path.is_file() {
+        return Err(unusable);
+    }
+    // One byte over the limit is enough to refuse a large file without reading all of it.
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| file.take(MAX_ART_BYTES as u64 + 1).read_to_end(&mut bytes))
+        .map_err(|_| unusable)?;
+    match images::check(&bytes, None, MAX_ART_BYTES) {
+        Ok(kind @ (ImageType::Jpeg | ImageType::Png)) => Ok(Image {
+            bytes,
+            content_type: kind.mime(),
+        }),
+        Ok(ImageType::Webp) | Err(_) => Err(unusable),
+    }
+}
+
+#[async_trait]
+impl ArtGenerator for ArtFile {
+    /// The file as it is now. Names no template, so the owner's size answer picks the body.
+    async fn paint(&self, _request: &PaintRequest) -> Result<Painting, GenError> {
+        let path = self.path.clone();
+        let image = tokio::task::spawn_blocking(move || read_art(&path))
+            .await
+            .unwrap_or(Err(GenError::Failed(ART_FILE_UNUSABLE)))
+            .inspect_err(|_| tracing::warn!("the file in {ART_FILE_VAR} cannot be used"))?;
+        Ok(Painting {
+            image,
+            suggested_template: None,
+        })
+    }
+}
+
+/// The art generator the service runs with.
+pub enum Generator {
+    /// The real one, everywhere except a local run with an art file.
+    Gemini(GeminiArtGenerator),
+    /// The local stand-in: no key, no client, no network.
+    File(ArtFile),
+}
+
+impl Generator {
+    /// The studio's port.
+    pub fn into_port(self) -> Arc<dyn ArtGenerator> {
+        match self {
+            Self::Gemini(gemini) => Arc::new(gemini),
+            Self::File(file) => Arc::new(file),
+        }
+    }
+}
+
+/// Why no art generator could be set up. Names variables only, never a path or a key.
+#[derive(Debug, thiserror::Error)]
+pub enum GeneratorError {
+    /// `PET_LOCAL_ART_FILE` cannot be used.
+    #[error(transparent)]
+    ArtFile(#[from] ConfigError),
+    /// Gemini is needed and its key is missing.
+    #[error(transparent)]
+    Key(#[from] MissingGeminiKey),
+    /// The Gemini client could not start.
+    #[error(transparent)]
+    Client(#[from] ClientBuildError),
+}
+
+/// Chooses the art generator from the environment, read through `get`. In local mode with
+/// `PET_LOCAL_ART_FILE` set and not empty it is that file, and the Gemini key is not even asked
+/// for; a file that cannot be used is an error, never a quiet return to Gemini. In every other
+/// case it is Gemini, whose key must be set.
+pub fn choose_generator(
+    get: impl Fn(&str) -> Option<String>,
+    local_mode: bool,
+) -> Result<Generator, GeneratorError> {
+    let art = get(ART_FILE_VAR).filter(|art| local_mode && !art.trim().is_empty());
+    if let Some(art) = art {
+        let file =
+            ArtFile::open(Path::new(&art)).map_err(|_| ConfigError::Invalid(ART_FILE_VAR))?;
+        return Ok(Generator::File(file));
+    }
+    let key = GeminiApiKey::from_env(get)?;
+    Ok(Generator::Gemini(GeminiArtGenerator::new(key)?))
+}
+
 /// The local worker: paints queued jobs one at a time until the queue closes. When the database
 /// is down it waits `retry_after` and tries the same job again; a job that is no longer waiting
 /// is skipped by [`Studio::run_job`], so a repeat is harmless.
@@ -122,6 +247,8 @@ pub async fn paint_jobs(
 mod tests {
     use super::*;
     use pet_accounts::clock::SystemClock;
+    use pet_studio::gemini::GEMINI_API_KEY_VAR;
+    use pet_studio::testing::png_bytes;
 
     fn choose(vars: &[(&str, &str)]) -> Result<Storage, ConfigError> {
         let get = |name: &str| {
@@ -196,5 +323,69 @@ mod tests {
             choose(&[(MEDIA_DIR_VAR, "media")]),
             Err(ConfigError::Invalid(MEDIA_DIR_VAR))
         ));
+    }
+
+    // A made-up value, never a real key. Nothing here sends a request.
+    const PLACEHOLDER: &str = "placeholder-for-wiring-test";
+
+    /// Chooses the generator and records which variables were asked for.
+    fn generator(
+        art: Option<&str>,
+        key: Option<&str>,
+        local_mode: bool,
+    ) -> (Result<Generator, GeneratorError>, Vec<String>) {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let get = |name: &str| {
+            asked.borrow_mut().push(name.to_owned());
+            match name {
+                ART_FILE_VAR => art,
+                GEMINI_API_KEY_VAR => key,
+                _ => None,
+            }
+            .map(str::to_owned)
+        };
+        let chosen = choose_generator(get, local_mode);
+        (chosen, asked.into_inner())
+    }
+
+    #[test]
+    fn gemini_paints_unless_local_mode_has_an_art_file() {
+        // Outside local mode the art file is ignored, even a bad one; blank counts as not set.
+        for (art, local_mode) in [
+            (None, false),
+            (None, true),
+            (Some(""), true),
+            (Some("  "), true),
+            (Some("not-a-full-path.png"), false),
+        ] {
+            let (chosen, _) = generator(art, Some(PLACEHOLDER), local_mode);
+            assert!(matches!(chosen, Ok(Generator::Gemini(_))), "{art:?}");
+            let (refused, _) = generator(art, None, local_mode);
+            assert!(
+                matches!(refused, Err(GeneratorError::Key(MissingGeminiKey))),
+                "without the key the service still must not start: {art:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_art_file_in_local_mode_never_asks_for_the_gemini_key() {
+        let path = std::env::temp_dir().join(format!("pet-art-{}.png", Uuid::new_v4()));
+        std::fs::write(&path, png_bytes(1)).expect("write");
+        let (chosen, asked) = generator(path.to_str(), None, true);
+        let _ = std::fs::remove_file(&path);
+        assert!(matches!(chosen, Ok(Generator::File(_))));
+        assert_eq!(asked, [ART_FILE_VAR]);
+    }
+
+    #[test]
+    fn a_bad_art_file_stops_startup_and_names_only_the_variable() {
+        // The key is there, and still it does not quietly fall back to Gemini.
+        let missing = std::env::temp_dir().join(format!("pet-art-{}.png", Uuid::new_v4()));
+        for art in [missing.to_str(), Some("painting.png")] {
+            let (chosen, _) = generator(art, Some(PLACEHOLDER), true);
+            let error = chosen.err().expect("refused");
+            assert_eq!(error.to_string(), "PET_LOCAL_ART_FILE has an invalid value");
+        }
     }
 }
