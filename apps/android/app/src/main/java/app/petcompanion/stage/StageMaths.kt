@@ -53,7 +53,7 @@ fun pointFor(
         "home_spot" -> spot
         "bowl" -> size.fromThousandths(80, 920)
         "person" -> size.fromThousandths(500, 780)
-        "roam" -> size.fromThousandths(random.nextInt(0, 1_001), random.nextInt(600, 1_001))
+        "roam" -> size.fromThousandths(random.nextInt(0, 1_001), random.nextInt(0, 1_001))
         "somewhere" -> size.fromThousandths(random.nextInt(0, 1_001), random.nextInt(50, 1_001))
         "edge" -> size.inside(StagePoint(if (here.x * 2 < size.width - size.pet) 0 else size.width, here.y))
         else -> size.inside(here)

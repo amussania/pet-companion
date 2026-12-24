@@ -4,7 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
-/** How the placeholder is drawn at one instant. Lengths are parts of the pet's own size. */
+/** How the stand-in pet is drawn at one instant. Lengths are parts of the pet's own size. */
 data class Pose(
     val up: Float = 0f,
     val wide: Float = 1f,
@@ -14,7 +14,7 @@ data class Pose(
 )
 
 /**
- * The placeholder's few gentle movements. Each one starts and ends at its resting pose and then
+ * The stand-in's few gentle movements. Each one starts and ends at its resting pose and then
  * stops, so an idle pet draws nothing at all. None of them shows falling, shaking in fear or
  * collapsing (rule 7).
  */

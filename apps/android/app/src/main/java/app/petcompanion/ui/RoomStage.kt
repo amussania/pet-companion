@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.FrameLayout
 import app.petcompanion.anim.PetAnimator
+import app.petcompanion.anim.WalkingPet
 import app.petcompanion.stage.PetStage
 import app.petcompanion.stage.StagePoint
 import app.petcompanion.stage.StageSize
@@ -22,7 +23,7 @@ class RoomStage(
     private val density = resources.displayMetrics.density
     private val side = (PET_DP * density).toInt()
     private val ball = View(context)
-    private val walker = Walker(::moveTo)
+    private val walker = Walker(::moveTo) { (animator as? WalkingPet)?.stride(it) }
 
     /** Turns true once the room has a size and the pet can be placed in it. */
     val ready = MutableStateFlow(false)

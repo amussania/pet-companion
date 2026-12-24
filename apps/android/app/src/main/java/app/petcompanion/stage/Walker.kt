@@ -3,11 +3,16 @@ package app.petcompanion.stage
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import app.petcompanion.anim.Stride
 import kotlin.math.roundToInt
 
-/** Moves a point over time. Cancelling a walk never reports that it arrived. */
+/**
+ * Moves a point over time. Cancelling a walk never reports that it arrived. [strode] hears about every
+ * frame of a walk, and gets null once it is over, however it ended.
+ */
 class Walker(
     private val moved: (StagePoint) -> Unit,
+    private val strode: (Stride?) -> Unit,
 ) {
     private var running: ValueAnimator? = null
 
@@ -29,6 +34,7 @@ class Walker(
         animator.addUpdateListener {
             val p = it.animatedValue as Float
             moved(StagePoint(between(from.x, to.x, p), between(from.y, to.y, p)))
+            strode(Stride(to.x - from.x, p, millis))
         }
         animator.addListener(
             object : AnimatorListenerAdapter() {
@@ -36,6 +42,7 @@ class Walker(
                     // A cancelled walk was already forgotten by stop().
                     if (running === animation) {
                         running = null
+                        strode(null)
                         arrived()
                     }
                 }
@@ -47,9 +54,10 @@ class Walker(
 
     /** Stops where the pet is now. */
     fun stop() {
-        val walk = running
+        val walk = running ?: return
         running = null
-        walk?.cancel()
+        walk.cancel()
+        strode(null)
     }
 
     private fun between(

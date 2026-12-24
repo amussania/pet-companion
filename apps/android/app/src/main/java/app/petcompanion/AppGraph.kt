@@ -2,7 +2,7 @@ package app.petcompanion
 
 import android.content.Context
 import app.petcompanion.anim.PetAnimators
-import app.petcompanion.anim.PlaceholderPetView
+import app.petcompanion.anim.SpritePetView
 import app.petcompanion.core.PetCore
 import app.petcompanion.core.eraseDataDir
 import app.petcompanion.flow.AccountModel
@@ -75,7 +75,7 @@ class AppGraph(
     fun animators(context: Context) =
         PetAnimators(
             hasAsset = { path -> hasAsset(path) },
-            placeholder = { PlaceholderPetView(context) },
+            placeholder = { SpritePetView(context) },
         )
 
     private fun hasAsset(path: String): Boolean =

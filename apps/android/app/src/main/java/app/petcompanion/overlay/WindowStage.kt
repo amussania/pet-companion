@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import app.petcompanion.anim.PetAnimator
+import app.petcompanion.anim.WalkingPet
 import app.petcompanion.stage.PetStage
 import app.petcompanion.stage.StagePoint
 import app.petcompanion.stage.StageSize
@@ -17,7 +18,7 @@ class WindowStage(
     private val windows = Windows(context)
     private val side = windows.px(PET_DP)
     private val params = Windows.params(side, side)
-    private val walker = Walker(::moveTo)
+    private val walker = Walker(::moveTo) { (animator as? WalkingPet)?.stride(it) }
     private var ball: View? = null
 
     override var size: StageSize = measured()

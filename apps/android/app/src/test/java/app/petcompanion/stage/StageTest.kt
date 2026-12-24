@@ -70,6 +70,22 @@ class StageTest {
         }
     }
 
+    /** AV, 2026-12-24: a roaming pet may go anywhere on the screen, not only its lower part. */
+    @Test
+    fun roamingCoversTheWholeScreen() {
+        val random = Random(3)
+        val goals = List(2_000) { pointFor("roam", StagePoint(0, 0), StagePoint(0, 0), screen, random) }
+        val right = screen.width - screen.pet
+        val low = screen.height - screen.pet
+        for (column in 0..3) {
+            for (row in 0..3) {
+                val across = right * column / 4..right * (column + 1) / 4
+                val down = low * row / 4..low * (row + 1) / 4
+                assertTrue("column $column, row $row", goals.any { it.x in across && it.y in down })
+            }
+        }
+    }
+
     @Test
     fun aWalkHasASteadyPaceAndAnEnd() {
         val far = walkMillis(StagePoint(0, 0), StagePoint(816, 2_136), screen, hurried = false)

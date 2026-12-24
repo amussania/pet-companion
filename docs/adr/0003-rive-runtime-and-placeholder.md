@@ -2,6 +2,8 @@
 
 Date: 2026-12-22 · Milestone: M4 · Status: proposed (Hermes reviews, AV approves; the runtime itself is chosen later)
 
+Amended by ADR 0004 (2026-12-25): the round placeholder is replaced by a free-standing sprite, then a cut-out puppet.
+
 ## Context
 
 AV decided on 2026-12-22 that the animated pet is a polished cartoon: Rive bodies in `art/`, one state
