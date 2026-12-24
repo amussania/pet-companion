@@ -3,6 +3,10 @@
 //! and the whole path from photo to painting in `m4_local_studio.rs`.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "common/log_capture.rs"]
+mod log_capture;
+
+use log_capture::LogCapture;
 use pet_api::local::ArtFile;
 use pet_studio::ports::{ArtGenerator, GenError, Image, PaintRequest};
 use pet_studio::templates::{SizeHint, Species, Template};
@@ -11,7 +15,6 @@ use pet_studio::tweaks::Tweaks;
 use pet_studio::worker::MAX_ART_BYTES;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 const UNUSABLE: GenError = GenError::Failed("local_art_unusable");
@@ -119,29 +122,9 @@ fn a_relative_path_is_refused_even_when_the_file_exists() {
     assert_eq!(refused, Some(UNUSABLE));
 }
 
-/// Collects log lines.
-#[derive(Clone, Default)]
-struct Lines(Arc<Mutex<Vec<u8>>>);
-
-impl std::io::Write for Lines {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("log").extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 #[tokio::test]
 async fn a_file_that_goes_bad_fails_the_painting_and_the_log_never_has_the_path() {
-    let lines = Lines::default();
-    let sink = lines.clone();
-    let log = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::TRACE)
-        .with_writer(move || sink.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(log);
+    let log = LogCapture::start(tracing::Level::TRACE);
 
     let folder = Folder::new();
     let path = folder.file("sized.png", &png_bytes(1));
@@ -157,7 +140,7 @@ async fn a_file_that_goes_bad_fails_the_painting_and_the_log_never_has_the_path(
     let painting = art.paint(&request()).await.expect("painted");
     assert_eq!(painting.image.bytes, png_bytes(2));
 
-    let text = String::from_utf8(lines.0.lock().expect("log").clone()).expect("utf-8");
+    let text = log.text();
     assert!(
         text.contains("PET_LOCAL_ART_FILE"),
         "says what to fix: {text}"

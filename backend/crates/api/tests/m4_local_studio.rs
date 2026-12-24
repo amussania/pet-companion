@@ -4,12 +4,15 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
+#[path = "common/log_capture.rs"]
+mod log_capture;
 
 use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use common::*;
 use http_body_util::BodyExt;
+use log_capture::LogCapture;
 use pet_accounts::{Accounts, Ports};
 use pet_api::local::{self, choose_storage};
 use pet_api::{AppState, account_data_sources, router_with_local_media};
@@ -19,7 +22,7 @@ use pet_studio::{Studio, StudioPorts};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tower::ServiceExt;
@@ -304,33 +307,13 @@ async fn the_worker_tries_the_same_job_again_after_the_database_was_away(pool: P
     worker.await.expect("the worker ends when its queue closes");
 }
 
-/// Collects log lines.
-#[derive(Clone, Default)]
-struct Lines(Arc<Mutex<Vec<u8>>>);
-
-impl std::io::Write for Lines {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("log").extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 #[sqlx::test(migrator = "pet_db::MIGRATOR")]
 async fn link_tokens_never_reach_the_log(pool: PgPool) {
     let l = local_app(pool).await;
     let (_, token) = l.app.sign_up_adult("owner@example.com").await;
     let pet = Uuid::new_v4().to_string();
     let photo = l.app.upload_photo(&token, &pet, 1).await;
-    let lines = Lines::default();
-    let sink = lines.clone();
-    let log = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::DEBUG)
-        .with_writer(move || sink.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(log);
+    let log = LogCapture::start(tracing::Level::DEBUG);
 
     let uri = format!("/v1/studio/photos/{photo}");
     let view = l.app.call(Method::GET, &uri, Some(&token), None).await;
@@ -344,7 +327,7 @@ async fn link_tokens_never_reach_the_log(pool: PgPool) {
     ] {
         fetch(&l.app.router, method, &path).await;
     }
-    let text = String::from_utf8(lines.0.lock().expect("log").clone()).expect("utf-8");
+    let text = log.text();
     assert!(text.contains(&uri), "other requests are logged: {text}");
     assert!(!text.contains(secret), "a link token was logged");
 }
