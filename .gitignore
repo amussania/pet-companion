@@ -30,6 +30,9 @@ apps/android/.gradle/
 apps/android/**/build/
 apps/android/local.properties
 apps/android/app/src/main/jniLibs/
+# Firebase config (M5). CI writes it from the GOOGLE_SERVICES_JSON secret; never committed.
+apps/android/app/google-services.json
+google-services.json
 
 # iOS: generated project, FFI bindings and XCFramework (built in CI)
 apps/ios/*.xcodeproj/

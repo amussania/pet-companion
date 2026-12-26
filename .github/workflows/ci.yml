@@ -141,6 +141,18 @@ jobs:
           sed -i 's/java\.lang\.ref\.Reference\.reachabilityFence(/app.petcompanion.pet.keepAlive(/' "$bindings"
           grep -q 'app\.petcompanion\.pet\.keepAlive(' "$bindings"
           ! grep -q 'reachabilityFence(' "$bindings"
+      # Firebase config (M5, F-25): stored as a base64 GitHub secret because google-services.json
+      # is never committed. Fork PRs get no secret, so they build without push.
+      - name: Write Firebase config (when the secret is set)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > apps/android/app/google-services.json
+            echo "google-services.json written from the secret"
+          else
+            echo "GOOGLE_SERVICES_JSON secret not set: building without push config"
+          fi
       # The backend's address comes from the repository variable PET_API_BASE_URL (not a secret).
       # Unset means empty: the app then says it cannot connect, as before.
       - name: Format, lint, test and build the Android app (M4 debug APK, unsigned for release)

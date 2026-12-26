@@ -5,6 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jlleitschuh.gradle.ktlint")
 }
+// Firebase Cloud Messaging only (F-25, docs/OPEN_QUESTIONS.md 2026-12-26): no Analytics.
+// The plugin is applied only when its config file is present: google-services.json is not
+// committed (CI writes it from a secret), so a fork PR without the secret still builds and the
+// app then simply has no push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
 
 // The backend's address, for example -PpetApiBaseUrl=https://staging.example. Never a key or a
 // secret. Empty until AV picks the host: the app then says it cannot connect, gently.
@@ -65,6 +72,12 @@ dependencies {
     // JNA loads libpet_ffi.so for the UniFFI Kotlin bindings (Apache-2.0 / LGPL-2.1 dual licence, Apache chosen).
     // 5.17 or newer: its own library must load on phones with 16 KB memory pages.
     implementation("net.java.dev.jna:jna:5.17.0@aar")
+    // Firebase Cloud Messaging only (F-25): the app receives an empty "something changed" push and
+    // fetches the line from our backend, so no name or note goes through Google. No Analytics,
+    // no Crashlytics, no other Firebase product (CLAUDE.md s6: no third-party analytics SDK).
+    // Google Play services is required on the phone for this to work.
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     // Tests only. JUnit 4 is EPL-1.0 and org.json is public domain; neither ships in the app.
     testImplementation("junit:junit:4.13.2")
