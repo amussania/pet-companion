@@ -7,4 +7,4 @@ FROM family_members me
 JOIN family_circles c ON c.id = me.circle_id
 JOIN family_members m ON m.circle_id = c.id
 WHERE me.account_id = $1
-ORDER BY c.created_at, c.id, m.joined_at, m.id
+ORDER BY c.created_at, c.id, (m.account_id = c.owner_account_id) DESC, m.joined_at, m.id

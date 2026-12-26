@@ -247,6 +247,26 @@ fn family_parts(e: &FamilyError) -> (StatusCode, &'static str, &'static str) {
             "family_circle_exists",
             "error.family_circle_exists",
         ),
+        F::CircleFull => (
+            StatusCode::CONFLICT,
+            "family_circle_full",
+            "error.family_circle_full",
+        ),
+        F::InviteInvalid => (
+            StatusCode::NOT_FOUND,
+            "family_invite_invalid",
+            "error.family_invite_invalid",
+        ),
+        F::AlreadyMember => (
+            StatusCode::CONFLICT,
+            "family_already_member",
+            "error.family_already_member",
+        ),
+        F::NameTaken => (
+            StatusCode::CONFLICT,
+            "family_name_taken",
+            "error.family_name_taken",
+        ),
         F::Unavailable(_) | F::Port { .. } => (
             StatusCode::SERVICE_UNAVAILABLE,
             "unavailable",

@@ -118,8 +118,9 @@ impl AccountData for FamilyTables {
     }
 
     async fn delete(&self, conn: &mut PgConnection, account_id: Uuid) -> Result<(), AccountsError> {
-        // Answers and memberships before circles, the order every other family write takes its
-        // locks in; care lines go with their member, and a closed circle takes the rest.
+        // The account row is already held for deletion, and other family writes hold an account
+        // before a circle, so the two wait for each other in turn and never in a ring. Care lines
+        // go with their member, and a closed circle takes the rest.
         sqlx::query_file!("queries/delete_answers.sql", account_id)
             .execute(&mut *conn)
             .await?;

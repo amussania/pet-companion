@@ -194,7 +194,11 @@ fn family_from_env(get: &impl Fn(&str) -> Option<String>) -> Result<FamilyConfig
         }
         circle_sizes.push((plan.to_owned(), size));
     }
-    Ok(FamilyConfig { circle_sizes })
+    Ok(FamilyConfig {
+        circle_sizes,
+        // QC-NOTE: 72 hours is a builder default, not an AV decision.
+        invite_ttl: time::Duration::hours(bounded(get, "FAMILY_INVITE_TTL_HOURS", 72, 1..=720)?),
+    })
 }
 
 #[cfg(test)]

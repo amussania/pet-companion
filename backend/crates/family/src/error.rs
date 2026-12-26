@@ -19,6 +19,19 @@ pub enum FamilyError {
     /// This pet already has a circle.
     #[error("circle already exists")]
     CircleExists,
+    /// Members and open invites already fill the places the owner's plan gives.
+    #[error("circle is full")]
+    CircleFull,
+    /// The invite is unknown, used, called off, unanswered or has run out. One answer for all of
+    /// them, so a code or id cannot be probed.
+    #[error("invite is not valid")]
+    InviteInvalid,
+    /// The account is already in the circle, or its answer is waiting for the owner.
+    #[error("already in the circle")]
+    AlreadyMember,
+    /// Somebody in the circle already goes by this name.
+    #[error("name is taken")]
+    NameTaken,
     /// The plan lookup is not configured (fails closed).
     #[error("{0} is not configured")]
     Unavailable(&'static str),

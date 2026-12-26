@@ -103,11 +103,15 @@ pub fn studio_config() -> StudioConfig {
     }
 }
 
+/// Shorter than a session, so a test can outlive an invite and still be signed in.
+pub const INVITE_TTL: Duration = Duration::hours(6);
+
 /// The family settings the tests run with: 3 people on Family, so a full circle is cheap to reach.
 /// Test values, not AV decisions.
 pub fn family_config() -> FamilyConfig {
     FamilyConfig {
         circle_sizes: vec![("family".into(), 3)],
+        invite_ttl: INVITE_TTL,
     }
 }
 
@@ -406,6 +410,46 @@ impl TestApp {
             Some(json!({"pet_id": pet, "mode": "home", "display_name": name})),
         )
         .await
+    }
+
+    /// The owner makes an invite.
+    pub async fn invite(&self, owner: &str, circle: &str) -> Reply {
+        let uri = format!("/v1/family/circles/{circle}/invites");
+        self.call(Method::POST, &uri, Some(owner), None).await
+    }
+
+    /// Someone says yes to an invite, as `name`.
+    pub async fn accept(&self, token: &str, code: &str, name: &str) -> Reply {
+        self.call(
+            Method::POST,
+            "/v1/family/invites/accept",
+            Some(token),
+            Some(json!({"code": code, "display_name": name})),
+        )
+        .await
+    }
+
+    /// The owner says yes to whoever answered.
+    pub async fn approve(&self, owner: &str, invite_id: &str) -> Reply {
+        let uri = format!("/v1/family/invites/{invite_id}/approve");
+        self.call(Method::POST, &uri, Some(owner), None).await
+    }
+
+    /// The whole way in, both sides saying yes. Returns the member id.
+    pub async fn join(&self, owner: &str, circle: &str, token: &str, name: &str) -> String {
+        let invite = self.invite(owner, circle).await;
+        assert_eq!(invite.status, StatusCode::CREATED, "{}", invite.body);
+        let code = invite.body["code"].as_str().expect("code");
+        let yes = self.accept(token, code, name).await;
+        assert_eq!(yes.status, StatusCode::ACCEPTED, "{}", yes.body);
+        let done = self
+            .approve(owner, yes.body["invite_id"].as_str().expect("invite id"))
+            .await;
+        assert_eq!(done.status, StatusCode::CREATED, "{}", done.body);
+        done.body["member_id"]
+            .as_str()
+            .expect("member id")
+            .to_owned()
     }
 
     /// Gives an account the artist role, as AV would by hand (there is no API for it).

@@ -1,6 +1,6 @@
 //! Family circles (F-24): opening, seeing and closing one.
 
-use crate::{Family, FamilyError, name};
+use crate::{Family, FamilyError, InviteView, name};
 use uuid::Uuid;
 
 /// Whether the shared pet is alive (Home) or has passed away (Forever). Chooses the tone of the
@@ -47,8 +47,10 @@ pub struct CircleView {
     pub mode: String,
     /// Whether the person asking owns it.
     pub you_own_it: bool,
-    /// Everyone in it, in the order they joined.
+    /// Everyone in it: the owner first, then in the order they joined.
     pub members: Vec<MemberView>,
+    /// Invites that are still open; only the owner is shown any.
+    pub invites: Vec<InviteView>,
 }
 
 impl Family {
@@ -117,7 +119,21 @@ impl Family {
                     mode: r.pet_mode,
                     you_own_it: r.you_own_it,
                     members: vec![member],
+                    invites: Vec::new(),
                 }),
+            }
+        }
+        let now = self.clock.now();
+        let invites = sqlx::query_file!("queries/list_invites.sql", account_id, now)
+            .fetch_all(&self.pool)
+            .await?;
+        for i in invites {
+            if let Some(c) = circles.iter_mut().find(|c| c.circle_id == i.circle_id) {
+                c.invites.push(InviteView {
+                    invite_id: i.id,
+                    answered_by: i.display_name,
+                    expires_at: i.expires_at,
+                });
             }
         }
         Ok(circles)

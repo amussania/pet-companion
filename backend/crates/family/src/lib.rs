@@ -4,7 +4,8 @@
 //!   fit depends on the owner's plan and comes from config; with no known plan nothing opens.
 //! - Names ([`name`]): what the circle calls each person. The only family-written text that can
 //!   reach the care feed, so a name that would read as absence or blame is refused (rule 16).
-//! - Leaving is easy (rule 10): the owner can close a circle at any time.
+//! - Joining ([`Family::invite`], [`Family::accept_invite`], [`Family::approve_invite`]) needs a yes
+//!   from both sides, and leaving needs no one's (rule 10).
 //!
 //! Export and deletion (rule 10, X-02): [`FamilyTables`] plugs every family table into the
 //! accounts module's export and delete.
@@ -12,6 +13,7 @@
 mod circles;
 pub mod config;
 mod error;
+mod invites;
 pub mod name;
 mod own_data;
 mod service;
@@ -19,5 +21,6 @@ mod service;
 pub use circles::{CircleView, MemberView, PetMode};
 pub use config::FamilyConfig;
 pub use error::FamilyError;
+pub use invites::{InviteLook, InviteView, NewInvite};
 pub use own_data::FamilyTables;
 pub use service::Family;

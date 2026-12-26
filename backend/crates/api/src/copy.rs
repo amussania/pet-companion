@@ -74,6 +74,10 @@ pub const REQUIRED_KEYS: &[&str] = &[
     "error.no_fix_uploaded",
     "error.family_not_in_plan",
     "error.family_circle_exists",
+    "error.family_circle_full",
+    "error.family_invite_invalid",
+    "error.family_already_member",
+    "error.family_name_taken",
 ];
 
 /// The pet studio's error keys (M3), checked by its grief-safe copy test.

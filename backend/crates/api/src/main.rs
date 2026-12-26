@@ -106,6 +106,7 @@ async fn main() -> anyhow::Result<()> {
         on.media
     });
 
+    let family_purger = Arc::clone(&family);
     let purger = Arc::clone(&accounts);
     tokio::spawn(async move {
         let mut every = tokio::time::interval(CONSENT_PURGE_EVERY);
@@ -118,6 +119,10 @@ async fn main() -> anyhow::Result<()> {
             match purger.purge_ended_sessions().await {
                 Ok(n) => tracing::info!(purged = n, "ended sessions purged"),
                 Err(e) => tracing::warn!(error = %e, "session purge failed"),
+            }
+            match family_purger.purge_expired_invites().await {
+                Ok(n) => tracing::info!(purged = n, "expired family invites purged"),
+                Err(e) => tracing::warn!(error = %e, "family invite purge failed"),
             }
         }
     });

@@ -95,6 +95,24 @@ pub fn router_with_local_media(state: AppState, media: Option<Arc<LocalMedia>>) 
             "/v1/family/circles/{circle_id}",
             delete(family::close_circle),
         )
+        .route(
+            "/v1/family/circles/{circle_id}/invites",
+            post(family::invite),
+        )
+        .route("/v1/family/invites/look", post(family::look))
+        .route("/v1/family/invites/accept", post(family::accept))
+        .route(
+            "/v1/family/invites/{invite_id}/approve",
+            post(family::approve),
+        )
+        .route(
+            "/v1/family/invites/{invite_id}",
+            delete(family::cancel_invite),
+        )
+        .route(
+            "/v1/family/members/{member_id}",
+            delete(family::remove_member),
+        )
         // The internal review page (F-04): off the public /v1 path, artist role required.
         .route("/internal/studio/queue", get(artist::queue))
         .route("/internal/studio/queue/claim", post(artist::claim))
@@ -115,7 +133,8 @@ pub fn router_with_local_media(state: AppState, media: Option<Arc<LocalMedia>>) 
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         // Logs method, path, status and latency at INFO for every request (a record of sign-in
         // attempts), never headers or bodies, so no tokens, photos or personal data. Paths carry at
-        // most random ids (consent request, pet, photo, job, circle), which are not personal data; signed
+        // most random ids (consent request, pet, photo, job, circle,
+        // invite, member), which are not personal data; signed
         // media links are only ever in response bodies, never logged.
         .layer(
             TraceLayer::new_for_http()

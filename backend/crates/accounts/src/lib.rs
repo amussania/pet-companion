@@ -23,7 +23,7 @@ mod export;
 mod own_data;
 mod password;
 pub mod ports;
-mod secrets;
+pub mod secrets;
 mod service;
 mod sessions;
 mod signup;
