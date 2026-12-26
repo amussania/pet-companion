@@ -60,7 +60,8 @@ class PuppetPetView(
     private val player =
         MotionPlayer {
             progress = it
-            invalidate()
+            // During a walk the steps are drawn instead, so the motion has nothing to show.
+            if (walking == null) invalidate()
         }
 
     override val view: View get() = this

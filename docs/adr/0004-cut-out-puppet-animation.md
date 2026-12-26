@@ -44,10 +44,17 @@ and again for the puppet:
 - under 1% CPU and under 80 MB of memory with the overlay idle
 - no more than 3% extra battery over 24 hours
 
-**None of this is measured.** To help meet it, nothing is drawn unless a motion or a walk is on: every motion
+**None of this was measured when this was written** (see the update below). To help meet it, nothing is drawn unless a motion or a walk is on: every motion
 runs once and stops, and the steps are driven by the walk itself, so they end with it. A walk now redraws
 the pet on every frame, where before it only moved the window, so a run done with the round placeholder does
 not count for this one.
+
+Update, 2026-12-26: measured with the sprite on a phone, the idle overlay took 2.4% to 4.5% of one core
+(docs/QC_LOG.md), which misses the budget. Memory (65 to 73 MiB) and battery (0.32% over 24 hours, projected from
+14 h 41 m) met theirs. Every idle look replays a short motion, and each motion and walk drew at the screen's full
+rate. Now both step about 14 times a second (`anim/Steps.kt`), a motion that a walk hides is not drawn, and the
+sprite skips a pose that would not move anything by a pixel. That gives up the 60 frames a second above; whether
+that is acceptable is AV's to say (docs/OPEN_QUESTIONS.md, 2026-12-26). The CPU cost after this change is not measured yet.
 
 ## How the puppet works
 
