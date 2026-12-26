@@ -105,6 +105,8 @@ pub fn studio_config() -> StudioConfig {
 
 /// Shorter than a session, so a test can outlive an invite and still be signed in.
 pub const INVITE_TTL: Duration = Duration::hours(6);
+pub const CARE_LINES_PER_DAY: i64 = 4;
+pub const FEED_LINES: i64 = 3;
 
 /// The family settings the tests run with: 3 people on Family, so a full circle is cheap to reach.
 /// Test values, not AV decisions.
@@ -112,6 +114,8 @@ pub fn family_config() -> FamilyConfig {
     FamilyConfig {
         circle_sizes: vec![("family".into(), 3)],
         invite_ttl: INVITE_TTL,
+        care_lines_per_day: CARE_LINES_PER_DAY,
+        feed_lines: FEED_LINES,
     }
 }
 

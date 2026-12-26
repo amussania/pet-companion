@@ -1,5 +1,5 @@
 # Words no circle display name may contain (rule 16, X-11). A name goes in front of a care line,
-# so "Nobody" would read "Nobody gave Bruno a biscuit" and "Didi finally" would read as blame.
+# so "Nobody" would read "Nobody gave Bruno a biscuit", and "Only Didi" would point at the others.
 # One phrase per line, lower case, matched on whole words with punctuation read as a space.
 # The shared copy guard's lists (core/crates/rules/data) are checked as well.
 nobody
@@ -33,3 +33,13 @@ nahin
 नहीं
 नही
 कोई नहीं
+only
+just
+even
+alone
+at last
+sirf
+सिर्फ
+केवल
+सिर्फ़
+सिर्फ़

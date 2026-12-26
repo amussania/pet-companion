@@ -11,6 +11,10 @@ pub struct FamilyConfig {
     pub circle_sizes: Vec<(String, i64)>,
     /// How long an invite waits for an answer, and an answer for the owner's yes.
     pub invite_ttl: Duration,
+    /// Most feed lines one person adds to a circle in 24 hours.
+    pub care_lines_per_day: i64,
+    /// Most lines a feed is read with.
+    pub feed_lines: i64,
 }
 
 impl FamilyConfig {

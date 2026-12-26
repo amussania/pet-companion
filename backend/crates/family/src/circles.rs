@@ -57,6 +57,8 @@ impl Family {
     /// Opens a circle for the owner's pet, with the owner as its first member.
     // QC-NOTE: pets live on the device and sync later, so a pet id is taken on trust, as in the
     // pet studio. An account can only ever share ids it sends itself.
+    // QC-NOTE: the mode is set here and nothing changes it yet. The switch from Home to Forever (X-06,
+    // M9) must update the circle too, or its lines would keep the Home tone.
     pub async fn open_circle(
         &self,
         owner: Uuid,

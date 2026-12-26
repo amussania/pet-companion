@@ -196,8 +196,11 @@ fn family_from_env(get: &impl Fn(&str) -> Option<String>) -> Result<FamilyConfig
     }
     Ok(FamilyConfig {
         circle_sizes,
-        // QC-NOTE: 72 hours is a builder default, not an AV decision.
+        // QC-NOTE: 72 hours, 50 lines a person a day and 50 lines a read are builder defaults, not
+        // AV decisions.
         invite_ttl: time::Duration::hours(bounded(get, "FAMILY_INVITE_TTL_HOURS", 72, 1..=720)?),
+        care_lines_per_day: bounded(get, "FAMILY_CARE_LINES_PER_DAY", 50, 1..=1000)?,
+        feed_lines: bounded(get, "FAMILY_FEED_LINES", 50, 1..=200)?,
     })
 }
 

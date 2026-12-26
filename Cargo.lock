@@ -1408,6 +1408,7 @@ dependencies = [
  "pet-accounts",
  "pet-db",
  "pet-family",
+ "pet-rules",
  "pet-studio",
  "serde",
  "serde_json",

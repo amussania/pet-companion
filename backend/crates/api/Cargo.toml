@@ -34,6 +34,7 @@ uuid = { workspace = true }
 [dev-dependencies]
 http-body-util = { workspace = true }
 pet-accounts = { workspace = true, features = ["test-support"] }
+rules = { workspace = true }
 pet-studio = { workspace = true, features = ["test-support"] }
 sqlx = { workspace = true }
 tower = { workspace = true }

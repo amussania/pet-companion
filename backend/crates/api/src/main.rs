@@ -124,6 +124,10 @@ async fn main() -> anyhow::Result<()> {
                 Ok(n) => tracing::info!(purged = n, "expired family invites purged"),
                 Err(e) => tracing::warn!(error = %e, "family invite purge failed"),
             }
+            match family_purger.purge_old_care().await {
+                Ok(n) => tracing::info!(purged = n, "care past the feed window purged"),
+                Err(e) => tracing::warn!(error = %e, "care purge failed"),
+            }
         }
     });
 

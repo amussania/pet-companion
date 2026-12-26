@@ -129,19 +129,17 @@ async fn seed_every_source(app: &TestApp, email: &str, parent: &str) -> String {
     let circle = app.open_circle(&token, &pet, "Didi").await;
     assert_eq!(circle.status, StatusCode::CREATED, "{}", circle.body);
     let circle_id = circle.body["circle_id"].as_str().expect("circle id");
-    for sql in [
-        "INSERT INTO family_invites (id, circle_id, code_hash, created_at, expires_at) \
-         SELECT gen_random_uuid(), id, sha256(id::text::bytea), now(), now() + interval '1 day' \
-         FROM family_circles WHERE id = $1::uuid",
-        "INSERT INTO care_events (member_id, id, kind, at) \
-         SELECT id, gen_random_uuid(), 'biscuit', now() FROM family_members WHERE circle_id = $1::uuid",
-    ] {
-        sqlx::query(sql)
-            .bind(circle_id)
-            .execute(&app.pool)
-            .await
-            .expect("family rows");
-    }
+    let invite = app.invite(&token, circle_id).await;
+    assert_eq!(invite.status, StatusCode::CREATED, "{}", invite.body);
+    let care = app
+        .call(
+            Method::POST,
+            &format!("/v1/family/circles/{circle_id}/care"),
+            Some(&token),
+            Some(json!({"id": uuid::Uuid::new_v4(), "kind": "biscuit"})),
+        )
+        .await;
+    assert_eq!(care.status, StatusCode::NO_CONTENT, "{}", care.body);
     // A second session, so sessions holds more than the sign-up one.
     let second = app
         .call(

@@ -11,17 +11,20 @@
 //! - `POST /v1/family/invites/{invite_id}/approve`: the owner's yes to who answered. Only now is
 //!   the person in.
 //! - `DELETE /v1/family/invites/{invite_id}`: either side calls it off.
+//! - `POST /v1/family/circles/{circle_id}/care`: care you just gave, as an id and a kind.
+//! - `GET /v1/family/circles/{circle_id}/feed`: care that happened, as finished lines (X-11).
 //! - `DELETE /v1/family/members/{member_id}`: leave, or remove someone from a circle you own.
 
 use super::rfc3339;
 use crate::auth::Authed;
+use crate::copy;
 use crate::error::ApiError;
 use crate::extract::{ValidJson, ValidPath};
 use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use pet_family::PetMode;
+use pet_family::{CareKind, FamilyError, PetMode};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -258,4 +261,60 @@ pub(crate) async fn remove_member(
         .remove_member(session.account_id, member_id)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CareIn {
+    id: Uuid,
+    kind: String,
+}
+
+/// Records care the account just gave. The same id twice is one act of care.
+pub(crate) async fn give_care(
+    State(state): State<AppState>,
+    Authed(session): Authed,
+    ValidPath(circle_id): ValidPath<Uuid>,
+    ValidJson(req): ValidJson<CareIn>,
+) -> Result<StatusCode, ApiError> {
+    let kind = CareKind::from_code(&req.kind).ok_or(FamilyError::Invalid("kind"))?;
+    state
+        .family
+        .give_care(session.account_id, circle_id, req.id, kind)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+struct LineOut {
+    text: String,
+    at: String,
+}
+
+#[derive(Serialize)]
+pub(crate) struct FeedOut {
+    lines: Vec<LineOut>,
+}
+
+/// Care that happened, newest first (rule 16). Each line is a fixed template from `docs/copy/`
+/// with the person's checked name; the device fills in `{pet_name}`. An empty feed is an empty
+/// list and says nothing about why.
+pub(crate) async fn feed(
+    State(state): State<AppState>,
+    Authed(session): Authed,
+    ValidPath(circle_id): ValidPath<Uuid>,
+) -> Result<Json<FeedOut>, ApiError> {
+    let feed = state.family.feed(session.account_id, circle_id).await?;
+    let lines = feed
+        .lines
+        .into_iter()
+        .map(|l| {
+            let key = format!("family.care.{}.{}", l.kind.as_str(), feed.mode);
+            LineOut {
+                text: copy::text(&key).replace("{member}", &l.display_name),
+                at: rfc3339(l.at),
+            }
+        })
+        .collect();
+    Ok(Json(FeedOut { lines }))
 }

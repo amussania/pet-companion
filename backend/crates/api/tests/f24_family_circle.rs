@@ -87,6 +87,15 @@ async fn a_name_that_would_turn_a_care_line_into_blame_is_refused(pool: PgPool) 
         "Didi didn't",
         "Didi didn\u{2019}t",
         "Didi finally",
+        // "Only Didi gave Bruno a biscuit" points at everybody else.
+        "Only Didi",
+        "Just Didi",
+        "Even Didi",
+        "Didi alone",
+        "At last Didi",
+        "Sirf Didi",
+        "सिर्फ़ दीदी",
+        "केवल दीदी",
         "नहीं",
         // Rule 3 words, and text that is not a name.
         "Hungry",
