@@ -10,6 +10,7 @@ use pet_accounts::{Accounts, Ports};
 use pet_api::config::ApiConfig;
 use pet_api::local::{self, Generator, choose_generator, choose_storage};
 use pet_api::{AppState, account_data_sources, copy, router_with_local_media};
+use pet_family::Family;
 use pet_studio::ports::{NoBillingYet, NoLikenessPaymentsYet};
 use pet_studio::{Studio, StudioPorts};
 use std::sync::Arc;
@@ -74,6 +75,14 @@ async fn main() -> anyhow::Result<()> {
         )
         .await?,
     );
+    // QC-NOTE: no billing until M8, so no plan is known and no circle can be opened in production,
+    // whatever FAMILY_CIRCLE_SIZES says.
+    let family = Arc::new(Family::new(
+        pool.clone(),
+        config.family.clone(),
+        Arc::new(SystemClock),
+        Arc::new(NoBillingYet),
+    ));
     let studio = Arc::new(Studio::new(
         pool,
         config.studio.clone(),
@@ -117,7 +126,12 @@ async fn main() -> anyhow::Result<()> {
         .await
         .with_context(|| format!("could not listen on {}", config.bind_addr))?;
     tracing::info!(addr = %config.bind_addr, "pet-api listening");
-    let app = router_with_local_media(AppState { accounts, studio }, local_media);
+    let state = AppState {
+        accounts,
+        studio,
+        family,
+    };
+    let app = router_with_local_media(state, local_media);
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;

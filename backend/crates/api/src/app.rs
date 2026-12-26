@@ -1,7 +1,9 @@
 //! The router: routes, a small body limit and security headers on every response.
 
 use crate::error::ApiError;
-use crate::routes::{account, age_gate, artist, consent, health, local_media, sessions, studio};
+use crate::routes::{
+    account, age_gate, artist, consent, family, health, local_media, sessions, studio,
+};
 use crate::state::AppState;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
@@ -85,6 +87,14 @@ pub fn router_with_local_media(state: AppState, media: Option<Arc<LocalMedia>>) 
             "/v1/studio/jobs/{job_id}/likeness-check",
             post(studio::request_likeness),
         )
+        .route(
+            "/v1/family/circles",
+            get(family::circles).post(family::open_circle),
+        )
+        .route(
+            "/v1/family/circles/{circle_id}",
+            delete(family::close_circle),
+        )
         // The internal review page (F-04): off the public /v1 path, artist role required.
         .route("/internal/studio/queue", get(artist::queue))
         .route("/internal/studio/queue/claim", post(artist::claim))
@@ -105,7 +115,7 @@ pub fn router_with_local_media(state: AppState, media: Option<Arc<LocalMedia>>) 
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         // Logs method, path, status and latency at INFO for every request (a record of sign-in
         // attempts), never headers or bodies, so no tokens, photos or personal data. Paths carry at
-        // most random ids (consent request, pet, photo, job), which are not personal data; signed
+        // most random ids (consent request, pet, photo, job, circle), which are not personal data; signed
         // media links are only ever in response bodies, never logged.
         .layer(
             TraceLayer::new_for_http()

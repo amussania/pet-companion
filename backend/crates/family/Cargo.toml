@@ -1,0 +1,24 @@
+[package]
+name = "pet-family"
+description = "Family circles: up to a configured number of people share one pet, by two-way consent, and see the care that happened (F-24, X-11)."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+name = "pet_family"
+
+[dependencies]
+async-trait = { workspace = true }
+pet-accounts = { workspace = true }
+rules = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true }
+uuid = { workspace = true }
+
+[lints]
+workspace = true

@@ -9,6 +9,7 @@ use crate::templates::{SizeHint, Species, Template};
 use crate::tweaks::Tweaks;
 use async_trait::async_trait;
 use pet_accounts::ports::PortError;
+pub use pet_accounts::ports::{NoBillingYet, PlanLookup};
 use time::Duration;
 use uuid::Uuid;
 
@@ -135,13 +136,6 @@ pub trait LikenessUnlock: Send + Sync {
     async fn unlock(&self, account_id: Uuid, job_id: Uuid) -> Result<Option<Unlock>, PortError>;
 }
 
-/// The account's current plan id (`companion`, `family`, `forever_smart`), from billing (M8).
-#[async_trait]
-pub trait PlanLookup: Send + Sync {
-    /// `Ok(None)` when no paid plan is known.
-    async fn plan_of(&self, account_id: Uuid) -> Result<Option<String>, PortError>;
-}
-
 /// Media store for M3 production: no S3 adapter is configured (no AWS credentials yet), so every
 /// upload is refused ("not available") and nothing is ever written. The accounts module's
 /// `NoObjectsWrittenYet` stays truthful because of this.
@@ -192,17 +186,5 @@ pub struct NoLikenessPaymentsYet;
 impl LikenessUnlock for NoLikenessPaymentsYet {
     async fn unlock(&self, _: Uuid, _: Uuid) -> Result<Option<Unlock>, PortError> {
         Err(PortError::NotConfigured)
-    }
-}
-
-/// Plan lookup until billing lands (M8): no paid plan is known, so only the first painting and
-/// its included tweak repaints are available; plan repaints are not.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoBillingYet;
-
-#[async_trait]
-impl PlanLookup for NoBillingYet {
-    async fn plan_of(&self, _: Uuid) -> Result<Option<String>, PortError> {
-        Ok(None)
     }
 }

@@ -17,7 +17,7 @@ const COPY = path.join(ROOT, 'docs', 'copy');
 const APP = path.join(ROOT, 'apps', 'android', 'app', 'src');
 const RES = path.join(APP, 'main', 'res');
 // Backend-only text the app never shows from its own resources.
-const SKIP = [/^_/, /^dev\./, /^account\.export\./, /^nudge\./, /^error\.(queue_empty|not_claimed|no_fix_uploaded|forbidden)$/, /^studio\.likeness\./];
+const SKIP = [/^_/, /^dev\./, /^account\.export\./, /^nudge\./, /^error\.(queue_empty|not_claimed|no_fix_uploaded|forbidden)$/, /^studio\.likeness\./, /^(error\.)?family[._]/];
 
 const resName = (key) => key.replace(/[^a-z0-9_]/g, '_');
 

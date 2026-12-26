@@ -72,6 +72,8 @@ pub const REQUIRED_KEYS: &[&str] = &[
     "error.queue_empty",
     "error.not_claimed",
     "error.no_fix_uploaded",
+    "error.family_not_in_plan",
+    "error.family_circle_exists",
 ];
 
 /// The pet studio's error keys (M3), checked by its grief-safe copy test.

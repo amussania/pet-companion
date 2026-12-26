@@ -6,6 +6,7 @@ use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use pet_accounts::AccountsError;
+use pet_family::FamilyError;
 use pet_studio::StudioError;
 use serde::Serialize;
 
@@ -20,6 +21,8 @@ pub enum ApiError {
     Accounts(AccountsError),
     /// From the pet studio.
     Studio(StudioError),
+    /// From the family module.
+    Family(FamilyError),
 }
 
 impl From<StudioError> for ApiError {
@@ -27,6 +30,15 @@ impl From<StudioError> for ApiError {
         match e {
             StudioError::Invalid(field) => Self::InvalidRequest(Some(field)),
             other => Self::Studio(other),
+        }
+    }
+}
+
+impl From<FamilyError> for ApiError {
+    fn from(e: FamilyError) -> Self {
+        match e {
+            FamilyError::Invalid(field) => Self::InvalidRequest(Some(field)),
+            other => Self::Family(other),
         }
     }
 }
@@ -128,6 +140,7 @@ impl ApiError {
                 ),
             },
             Self::Studio(e) => studio_parts(e),
+            Self::Family(e) => family_parts(e),
         }
     }
 }
@@ -215,6 +228,38 @@ fn studio_parts(e: &StudioError) -> (StatusCode, &'static str, &'static str) {
     }
 }
 
+fn family_parts(e: &FamilyError) -> (StatusCode, &'static str, &'static str) {
+    use FamilyError as F;
+    match e {
+        F::Invalid(_) => (
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "error.invalid_request",
+        ),
+        F::NotFound => (StatusCode::NOT_FOUND, "not_found", "error.not_found"),
+        F::NotInPlan => (
+            StatusCode::FORBIDDEN,
+            "family_not_in_plan",
+            "error.family_not_in_plan",
+        ),
+        F::CircleExists => (
+            StatusCode::CONFLICT,
+            "family_circle_exists",
+            "error.family_circle_exists",
+        ),
+        F::Unavailable(_) | F::Port { .. } => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "error.unavailable",
+        ),
+        F::Storage(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "server_error",
+            "error.server",
+        ),
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, code, key) = self.parts();
@@ -224,6 +269,8 @@ impl IntoResponse for ApiError {
             match &self {
                 Self::Accounts(e) => tracing::error!(code, error = %e, "request failed"),
                 Self::Studio(e) => tracing::error!(code, error = %e, "request failed"),
+                // Nor a name, an invite code or what anyone did (see FamilyError).
+                Self::Family(e) => tracing::error!(code, error = %e, "request failed"),
                 _ => {}
             }
         }

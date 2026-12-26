@@ -19,6 +19,7 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 pet-accounts = { workspace = true }
 pet-db = { workspace = true }
+pet-family = { workspace = true }
 pet-studio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

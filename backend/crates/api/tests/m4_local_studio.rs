@@ -93,6 +93,7 @@ async fn local_app_with(pool: PgPool, generator: Option<Arc<dyn ArtGenerator>>) 
     let state = AppState {
         accounts: accounts.clone(),
         studio: studio.clone(),
+        family: base.family.clone(),
     };
     LocalApp {
         app: TestApp {

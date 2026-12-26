@@ -2,6 +2,7 @@
 //! environment, filled from AWS Secrets Manager in staging; nothing secret is in code or files.
 
 use pet_accounts::{AccountsConfig, MinorSignups};
+use pet_family::FamilyConfig;
 use pet_studio::StudioConfig;
 use std::net::SocketAddr;
 
@@ -18,9 +19,12 @@ pub struct ApiConfig {
     pub accounts: AccountsConfig,
     /// Pet studio settings (M3). Limits only; never a price.
     pub studio: StudioConfig,
+    /// Family settings (M5). Limits only; never a price.
+    pub family: FamilyConfig,
 }
 
-/// Plan ids that exist (CLAUDE.md section 1). `STUDIO_REPAINT_PLANS` may name only these.
+/// Plan ids that exist (CLAUDE.md section 1). `STUDIO_REPAINT_PLANS` and
+/// `FAMILY_CIRCLE_SIZES` may name only these.
 pub const PLAN_IDS: &[&str] = &["companion", "family", "forever_smart"];
 
 /// A problem with the environment. Names the variable, never its value.
@@ -95,6 +99,7 @@ impl ApiConfig {
         let studio = studio_from_env(&get)?;
         Ok(Self {
             studio,
+            family: family_from_env(&get)?,
             database_url,
             bind_addr,
             db_max_connections,
@@ -170,6 +175,28 @@ fn studio_from_env(get: &impl Fn(&str) -> Option<String>) -> Result<StudioConfig
     })
 }
 
+/// Family settings. `FAMILY_CIRCLE_SIZES` says how many people, the owner included, fit in a
+/// circle on each plan, for example `family=5`. Unset or empty means no plan has a circle: the
+/// feature list's "up to 5 on Family" is set by whoever deploys, never assumed here.
+fn family_from_env(get: &impl Fn(&str) -> Option<String>) -> Result<FamilyConfig, ConfigError> {
+    const SIZES: &str = "FAMILY_CIRCLE_SIZES";
+    let mut circle_sizes: Vec<(String, i64)> = Vec::new();
+    let raw = get(SIZES).unwrap_or_default();
+    for entry in raw.split(',').map(str::trim).filter(|e| !e.is_empty()) {
+        let (plan, size) = entry
+            .split_once('=')
+            .and_then(|(p, n)| Some((p.trim(), n.trim().parse::<i64>().ok()?)))
+            .ok_or(ConfigError::Invalid(SIZES))?;
+        let known = PLAN_IDS.contains(&plan) && !circle_sizes.iter().any(|(p, _)| p == plan);
+        // One person is not a circle, and a large number is a typing slip.
+        if !known || !(2..=20).contains(&size) {
+            return Err(ConfigError::Invalid(SIZES));
+        }
+        circle_sizes.push((plan.to_owned(), size));
+    }
+    Ok(FamilyConfig { circle_sizes })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -235,6 +262,45 @@ mod tests {
             assert!(
                 matches!(ApiConfig::from_env(env(&pairs)), Err(ConfigError::Invalid(n)) if n == k),
                 "{k}={v} must be refused"
+            );
+        }
+    }
+
+    #[test]
+    fn family_circles_are_closed_until_config_opens_them() {
+        let base = [
+            ("DATABASE_URL", "postgres://x"),
+            ("MINOR_SIGNUPS", "enabled"),
+        ];
+        let with = |sizes: &str| {
+            let mut pairs = base.to_vec();
+            pairs.push(("FAMILY_CIRCLE_SIZES", sizes));
+            ApiConfig::from_env(env(&pairs)).map(|c| c.family)
+        };
+        let unset = ApiConfig::from_env(env(&base)).expect("valid").family;
+        for plan in [None, Some("companion"), Some("family"), Some("gold")] {
+            assert_eq!(unset.circle_size(plan), 0, "{plan:?}");
+        }
+        let set = with("family=5, forever_smart=7").expect("valid");
+        assert_eq!(set.circle_size(Some("family")), 5);
+        assert_eq!(set.circle_size(Some("forever_smart")), 7);
+        assert_eq!(set.circle_size(Some("companion")), 0);
+        assert_eq!(set.circle_size(None), 0);
+        for bad in [
+            "5",
+            "family",
+            "family=",
+            "family=five",
+            "family=1",
+            "family=0",
+            "family=-5",
+            "family=21",
+            "gold=5",
+            "family=5,family=6",
+        ] {
+            assert!(
+                matches!(with(bad), Err(ConfigError::Invalid("FAMILY_CIRCLE_SIZES"))),
+                "{bad} must be refused"
             );
         }
     }

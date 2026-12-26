@@ -34,9 +34,9 @@ jobs:
       # The backend crates check their SQL against a live Postgres at compile time, and Windows
       # runners cannot run service containers, so they are linted and tested in the backend job.
       - name: Lint
-        run: cargo clippy --workspace --all-targets --exclude pet-db --exclude pet-accounts --exclude pet-api --exclude pet-studio -- -D warnings
+        run: cargo clippy --workspace --all-targets --exclude pet-db --exclude pet-accounts --exclude pet-api --exclude pet-studio --exclude pet-family -- -D warnings
       - name: Test
-        run: cargo test --workspace --exclude pet-db --exclude pet-accounts --exclude pet-api --exclude pet-studio
+        run: cargo test --workspace --exclude pet-db --exclude pet-accounts --exclude pet-api --exclude pet-studio --exclude pet-family
       - name: Build Windows app
         run: cargo build --release -p pet-windows
       - name: Windows app shows the core line
@@ -76,9 +76,9 @@ jobs:
       - name: Migrate the CI database (forward only)
         run: cargo run -p pet-db --bin pet-db-migrate
       - name: Lint
-        run: cargo clippy -p pet-db -p pet-accounts -p pet-api -p pet-studio --all-targets --all-features -- -D warnings
+        run: cargo clippy -p pet-db -p pet-accounts -p pet-api -p pet-studio -p pet-family --all-targets --all-features -- -D warnings
       - name: Test
-        run: cargo test -p pet-db -p pet-accounts -p pet-api -p pet-studio
+        run: cargo test -p pet-db -p pet-accounts -p pet-api -p pet-studio -p pet-family
 
   # Infra (M2): Terraform format and validity only. No credentials, no backend, no plan.
   terraform:

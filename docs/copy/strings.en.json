@@ -68,6 +68,8 @@
   "error.forbidden": "You don't have access to this.",
   "error.queue_empty": "Nothing is waiting in the queue right now.",
   "error.not_claimed": "This check isn't claimed by you.",
+  "error.family_not_in_plan": "Family circles aren't part of your plan at the moment.",
+  "error.family_circle_exists": "This pet already has a family circle.",
   "error.no_fix_uploaded": "Upload the fixed painting before returning the check.",
   "pet.does.idle_sit.home": "{pet_name} sits and looks around.",
   "pet.does.idle_sit.forever": "{pet_name} sits quietly nearby.",

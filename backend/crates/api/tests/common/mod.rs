@@ -14,6 +14,7 @@ use pet_accounts::testing::{
 };
 use pet_accounts::{Accounts, AccountsConfig, MinorSignups, Ports};
 use pet_api::{AppState, account_data_sources, router};
+use pet_family::{Family, FamilyConfig};
 use pet_studio::testing::{FakeArtGenerator, FakeLikeness, FakePlans, MemoryMedia, MemoryQueue};
 use pet_studio::{Studio, StudioConfig, StudioPorts};
 use serde_json::{Value, json};
@@ -71,6 +72,7 @@ pub struct TestApp {
     pub objects: Arc<MemoryMedia>,
     pub cache: Arc<MemoryCache>,
     pub studio: Arc<Studio>,
+    pub family: Arc<Family>,
     pub queue: Arc<MemoryQueue>,
     pub generator: Arc<FakeArtGenerator>,
     pub likeness: Arc<FakeLikeness>,
@@ -98,6 +100,14 @@ pub fn studio_config() -> StudioConfig {
         max_generation_attempts: MAX_ATTEMPTS,
         signed_url_ttl: SIGNED_URL_TTL,
         export_link_ttl: Duration::hours(24),
+    }
+}
+
+/// The family settings the tests run with: 3 people on Family, so a full circle is cheap to reach.
+/// Test values, not AV decisions.
+pub fn family_config() -> FamilyConfig {
+    FamilyConfig {
+        circle_sizes: vec![("family".into(), 3)],
     }
 }
 
@@ -177,11 +187,19 @@ pub async fn app_with(pool: PgPool, opts: Options) -> TestApp {
             plans: plans.clone(),
         },
     ));
+    let family = Arc::new(Family::new(
+        pool.clone(),
+        family_config(),
+        clock.clone(),
+        plans.clone(),
+    ));
     TestApp {
         router: router(AppState {
             accounts: accounts.clone(),
             studio: studio.clone(),
+            family: family.clone(),
         }),
+        family,
         accounts,
         pool,
         clock,
@@ -377,6 +395,17 @@ impl TestApp {
         let job = self.start_painting(token, &pet, &photo, mode).await;
         self.run_jobs().await;
         (pet, photo, job)
+    }
+
+    /// Opens a family circle for `pet`, in Home mode, as `name`.
+    pub async fn open_circle(&self, token: &str, pet: &str, name: &str) -> Reply {
+        self.call(
+            Method::POST,
+            "/v1/family/circles",
+            Some(token),
+            Some(json!({"pet_id": pet, "mode": "home", "display_name": name})),
+        )
+        .await
     }
 
     /// Gives an account the artist role, as AV would by hand (there is no API for it).

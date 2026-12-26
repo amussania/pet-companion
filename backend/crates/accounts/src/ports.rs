@@ -140,3 +140,22 @@ impl AccountCache for NoCacheYet {
         Ok(())
     }
 }
+
+/// The account's current plan id (`companion`, `family`, `forever_smart`), from billing (M8).
+#[async_trait]
+pub trait PlanLookup: Send + Sync {
+    /// `Ok(None)` when no paid plan is known.
+    async fn plan_of(&self, account_id: Uuid) -> Result<Option<String>, PortError>;
+}
+
+/// Plan lookup until billing lands (M8): no paid plan is known, so nothing that
+/// needs a plan is given: no repaints beyond the included ones, and no family circle.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoBillingYet;
+
+#[async_trait]
+impl PlanLookup for NoBillingYet {
+    async fn plan_of(&self, _: Uuid) -> Result<Option<String>, PortError> {
+        Ok(None)
+    }
+}
